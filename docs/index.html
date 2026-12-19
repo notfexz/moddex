@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FexzdClient — Scary Baboon Mod Menu</title>
+<meta name="description" content="FexzdClient is a rooted Android mod menu for Scary Baboon. Version 1.0.0, based on the Stripes BWAH menu.">
+<style>
+  :root {
+    --bg: #021408;
+    --bg-2: #041d0b;
+    --card: #062a12;
+    --card-2: #083618;
+    --line: #1f6b35;
+    --green: #59d97a;
+    --green-bright: #8dff9f;
+    --red: #8f0a12;
+    --red-bright: #c4121e;
+    --red-hot: #ff3341;
+    --white: #ffffff;
+    --muted: #a8d8b4;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--white);
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  a { color: var(--green-bright); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .bg-glow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(31, 107, 53, 0.35), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(143, 10, 18, 0.28), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(6, 42, 18, 0.6), transparent 55%);
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 28px;
+    background: rgba(2, 20, 8, 0.9);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    font-size: 20px;
+    color: var(--white);
+  }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--red-bright);
+    box-shadow: 0 0 12px var(--red-hot);
+    display: inline-block;
+  }
+  nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--white); text-decoration: none; }
+
+  main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 22px 60px; }
+
+  .hero {
+    min-height: 78vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 0 40px;
+  }
+  .intro-title {
+    margin: 0;
+    font-size: clamp(48px, 10vw, 112px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1;
+    animation: introScale 2.4s ease-out both, introColor 1.6s linear infinite alternate;
+    text-shadow: 0 0 34px rgba(196, 18, 30, 0.55);
+  }
+  @keyframes introScale {
+    0% { transform: scale(0.2); opacity: 0; }
+    35% { transform: scale(1.12); opacity: 1; }
+    55% { transform: scale(0.98); }
+    75% { transform: scale(1.04); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes introColor {
+    0% { color: #59d97a; text-shadow: 0 0 34px rgba(89, 217, 122, 0.55); }
+    100% { color: #ff3341; text-shadow: 0 0 34px rgba(255, 51, 65, 0.55); }
+  }
+  .hero-tag {
+    margin: 18px 0 0;
+    font-size: clamp(16px, 2.4vw, 22px);
+    color: var(--muted);
+    font-weight: 700;
+    animation: rise 0.9s 0.55s ease-out both;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    animation: rise 0.9s 0.75s ease-out both;
+  }
+  .badge {
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(6, 42, 18, 0.85);
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .badge.red { border-color: var(--red-hot); color: #ffb5ba; background: rgba(143, 10, 18, 0.25); }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+    margin-top: 32px;
+    animation: rise 0.9s 0.95s ease-out both;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.4px;
+    border: 2px solid var(--red-hot);
+    background: linear-gradient(180deg, var(--red-bright), var(--red));
+    color: var(--white);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .btn:hover {
+    text-decoration: none;
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+    box-shadow: 0 10px 28px rgba(196, 18, 30, 0.45);
+  }
+  .btn.secondary {
+    background: var(--card);
+    border-color: var(--line);
+    color: var(--green-bright);
+  }
+  .btn.secondary:hover { box-shadow: 0 10px 28px rgba(31, 107, 53, 0.35); }
+  .hero-note {
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--muted);
+    animation: rise 0.9s 1.1s ease-out both;
+  }
+  .hero-note strong { color: var(--red-hot); }
+
+  section { padding: 46px 0 8px; }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+  }
+  .section-title::before {
+    content: "";
+    width: 7px;
+    height: 34px;
+    border-radius: 4px;
+    background: var(--red-bright);
+    box-shadow: 0 0 12px rgba(196, 18, 30, 0.7);
+  }
+  .section-sub { color: var(--muted); margin: -8px 0 22px; font-size: 15px; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: linear-gradient(180deg, var(--card-2), var(--card));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--red-bright);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  }
+  .card h3 { margin: 0 0 6px; font-size: 17px; color: var(--white); }
+  .card p { margin: 0; font-size: 14px; color: var(--muted); }
+  .card .tag {
+    display: inline-block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--red-hot);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .panel h3 { margin: 0 0 12px; font-size: 18px; }
+  .panel ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .panel li { margin-bottom: 8px; }
+  .panel li strong { color: var(--white); }
+
+  .step {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px dashed rgba(31, 107, 53, 0.55);
+  }
+  .step:last-child { border-bottom: 0; padding-bottom: 0; }
+  .step-num {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    background: var(--red-bright);
+    color: var(--white);
+  }
+  .step-body { flex: 1; min-width: 0; }
+  .step-body h4 { margin: 2px 0 6px; font-size: 15px; }
+  .step-body p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+
+  .cmd {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    background: #010b04;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 8px 8px 12px;
+    margin: 8px 0;
+  }
+  .cmd code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    color: var(--green-bright);
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 13px;
+    line-height: 30px;
+  }
+  .copy {
+    flex: 0 0 auto;
+    border: 1px solid var(--red-bright);
+    background: var(--red);
+    color: var(--white);
+    font-weight: 800;
+    font-size: 12px;
+    border-radius: 6px;
+    padding: 0 12px;
+    cursor: pointer;
+  }
+  .copy:hover { filter: brightness(1.2); }
+
+  .download-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .download-card {
+    background: linear-gradient(135deg, rgba(143, 10, 18, 0.28), var(--card));
+    border: 1px solid var(--red-bright);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .download-card h3 { margin: 0; font-size: 20px; }
+  .download-card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .link-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--green-bright);
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .link-pill:hover {
+    text-decoration: none;
+    border-color: var(--red-bright);
+    color: var(--white);
+    background: var(--red);
+  }
+
+  .credits-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .credits-box p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+  .credits-box p strong { color: var(--white); }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 28px 22px 40px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    background: rgba(2, 20, 8, 0.75);
+  }
+  footer strong { color: var(--white); }
+
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    nav { gap: 10px; font-size: 12px; }
+    main { padding: 0 16px 40px; }
+    .hero { min-height: 68vh; padding-top: 42px; }
+    .cmd code { font-size: 11px; line-height: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .intro-title, .hero-tag, .badges, .hero-buttons, .hero-note { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header>
+  <a class="brand" href="#top"><span class="brand-mark"></span>FexzdClient</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#controls">Controls</a>
+    <a href="#setup">Setup</a>
+    <a href="#download">Download</a>
+    <a href="#info">Info</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1 class="intro-title">FexzdClient</h1>
+    <p class="hero-tag">Scary Baboon · Rooted Android &amp; Meta Quest Mod Menu</p>
+    <div class="badges">
+      <span class="badge">Version 1.0.0</span>
+      <span class="badge red">Root Required</span>
+      <span class="badge">ARM64 Android / Quest</span>
+      <span class="badge red">Based on Stripes BWAH Menu</span>
+    </div>
+    <div class="hero-buttons">
+      <a class="btn" href="https://github.com/notfexz/fexzdclient/raw/main/FexzdClient.zip">Download FexzdClient</a>
+      <a class="btn secondary" href="https://github.com/notfexz/fexzdclient/raw/main/FexzdInject.apk">Download FexzdInject APK</a>
+      <a class="btn secondary" href="#setup">Setup Guide</a>
+    </div>
+    <p class="hero-note"><strong>Root is required.</strong> Extract the zip to <code>/storage/emulated/0/Download/FexzdClient</code>, then run the launcher as root.</p>
+  </section>
+
+  <section id="features">
+    <h2 class="section-title">Features</h2>
+    <p class="section-sub">Dark green menu, red buttons, and a left X button toggle. First open of each session plays the FexzdClient intro animation.</p>
+    <div class="cards">
+      <div class="card">
+        <span class="tag">OP</span>
+        <h3>Crash All</h3>
+        <p>Crash every player in the lobby with one press.</p>
+      </div>
+      <div class="card">
+        <span class="tag">GUN</span>
+        <h3>Crash Gun</h3>
+        <p>Shoot a player with the right trigger to crash their game.</p>
+      </div>
+      <div class="card">
+        <span class="tag">GUN</span>
+        <h3>Kill Gun</h3>
+        <p>Shoot a player with the right trigger to kill them.</p>
+      </div>
+      <div class="card">
+        <span class="tag">GORE</span>
+        <h3>Gore Spam</h3>
+        <p>Hold the right trigger to summon dead baboon ragdolls at your aim point.</p>
+      </div>
+      <div class="card">
+        <span class="tag">ITEMS</span>
+        <h3>Spawn Items Page</h3>
+        <p>Cycle through items and spawn any selected item in your right hand.</p>
+      </div>
+      <div class="card">
+        <span class="tag">LOBBY</span>
+        <h3>Kick All</h3>
+        <p>Kick every other player from the room.</p>
+      </div>
+      <div class="card">
+        <span class="tag">LOBBY</span>
+        <h3>Kill All</h3>
+        <p>Kill all players and monsters in the session.</p>
+      </div>
+      <div class="card">
+        <span class="tag">MONSTER</span>
+        <h3>Anti Monster</h3>
+        <p>Toggle monster activity off while enabled.</p>
+      </div>
+      <div class="card">
+        <span class="tag">STAFF</span>
+        <h3>Staff Room</h3>
+        <p>Open the staff room access panel.</p>
+      </div>
+      <div class="card">
+        <span class="tag">SECURITY</span>
+        <h3>Anticheat Bypass</h3>
+        <p>Apply anticheat bypass patches from the OP page.</p>
+      </div>
+      <div class="card">
+        <span class="tag">MONEY</span>
+        <h3>Infinite Gold</h3>
+        <p>Keep adding gold while the toggle is on.</p>
+      </div>
+      <div class="card">
+        <span class="tag">SHOP</span>
+        <h3>VIP Room</h3>
+        <p>Open the VIP room and remove the VIP gold panel.</p>
+      </div>
+      <div class="card">
+        <span class="tag">SHOP</span>
+        <h3>Buy All Items</h3>
+        <p>Buy all shop items in one press.</p>
+      </div>
+      <div class="card">
+        <span class="tag">MOVEMENT</span>
+        <h3>Fly, Platforms, No Clip</h3>
+        <p>Fly with right B, spawn platforms with grip, and hold right trigger for No Clip.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <h2 class="section-title">Controls</h2>
+    <div class="split">
+      <div class="panel">
+        <h3>Menu</h3>
+        <ul>
+          <li><strong>Left X button:</strong> open or close the menu.</li>
+          <li><strong>Right hand:</strong> point at buttons and press the trigger.</li>
+          <li><strong>First open:</strong> plays the FexzdClient intro animation.</li>
+          <li><strong>Info page:</strong> shows version 1.0.0, credits, Freebuff, GitHub, and stripes.lol links.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Guns &amp; Movement</h3>
+        <ul>
+          <li><strong>Right trigger:</strong> fires Crash Gun, Kill Gun, or Gore Spam when enabled.</li>
+          <li><strong>Fly:</strong> enable it, then hold right B.</li>
+          <li><strong>Platforms:</strong> enable it, then hold grip.</li>
+          <li><strong>No Clip:</strong> enable it, then hold right trigger to pass through walls.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2 class="section-title">Setup</h2>
+    <p class="section-sub">Use a rooted ARM64 Android or Meta Quest device. No PC, ADB, Python client, or frida-server is needed after the files are on the device.</p>
+    <div class="split">
+      <div class="panel">
+        <h3>Run FexzdClient from Termux</h3>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Put the zip in Downloads and extract it</h4>
+            <p>This creates the folder <code>/storage/emulated/0/Download/FexzdClient/</code>.</p>
+            <div class="cmd">
+              <code>unzip -o /storage/emulated/0/Download/FexzdClient.zip -d /storage/emulated/0/Download/</code>
+              <button class="copy" type="button" data-copy="unzip -o /storage/emulated/0/Download/FexzdClient.zip -d /storage/emulated/0/Download/">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Start Scary Baboon</h4>
+            <p>Wait until the game finishes loading.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Run the root command</h4>
+            <p>Open Termux and run:</p>
+            <div class="cmd">
+              <code>su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'"</code>
+              <button class="copy" type="button" data-copy="su -c &quot;sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'&quot;">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h4>Open the menu</h4>
+            <p>Press the left controller X button in Scary Baboon.</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Or use FexzdInject APK</h3>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Extract FexzdClient to Downloads</h4>
+            <p>The app runs the same launcher script from this folder.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Install the APK</h4>
+            <p>Use ADB from a PC:</p>
+            <div class="cmd">
+              <code>adb install -r FexzdInject.apk</code>
+              <button class="copy" type="button" data-copy="adb install -r FexzdInject.apk">Copy</button>
+            </div>
+            <p>Or copy the APK to the device, tap it, and allow install from unknown sources.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Tap INJECT</h4>
+            <p>Start Scary Baboon, open <strong>FexzdInject</strong>, tap <strong>INJECT</strong>, and grant root access. The app shows the command output on screen.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2 class="section-title">Download</h2>
+    <div class="download-grid">
+      <div class="download-card">
+        <h3>FexzdClient.zip</h3>
+        <p>The complete rooted menu package. Extracts to one folder named <code>FexzdClient</code>. Includes the launcher, built agent, Frida injector, README, INFO.txt, and FexzdInject APK.</p>
+        <a class="btn" href="https://github.com/notfexz/fexzdclient/raw/main/FexzdClient.zip">Download FexzdClient.zip</a>
+      </div>
+      <div class="download-card">
+        <h3>FexzdInject.apk</h3>
+        <p>Android app in the same dark green and red style. Shows the credits and an INJECT button that runs the root launcher command.</p>
+        <a class="btn" href="https://github.com/notfexz/fexzdclient/raw/main/FexzdInject.apk">Download FexzdInject.apk</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="info">
+    <h2 class="section-title">Info &amp; Credits</h2>
+    <div class="credits-box">
+      <p><strong>Menu:</strong> FexzdClient for Scary Baboon</p>
+      <p><strong>Version:</strong> 1.0.0</p>
+      <p><strong>Base:</strong> Based on the Stripes BWAH menu</p>
+      <p><strong>Made with:</strong> Freebuff</p>
+      <p><strong>Owner / GitHub:</strong> notfexz.github.io</p>
+      <p><strong>Stripes:</strong> stripes.lol/fexz</p>
+      <div class="links">
+        <a class="link-pill" href="https://freebuff.com" target="_blank" rel="noopener">Made with Freebuff</a>
+        <a class="link-pill" href="https://notfexz.github.io" target="_blank" rel="noopener">notfexz.github.io</a>
+        <a class="link-pill" href="https://stripes.lol/fexz" target="_blank" rel="noopener">stripes.lol/fexz</a>
+      </div>
+      <p style="margin-top:16px;font-size:12px;">Use this only on hardware and software you are authorized to modify. Game updates can break class or method names and may cause crashes.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>FexzdClient</strong> · Version 1.0.0 · Based on the Stripes BWAH menu · Made with <a href="https://freebuff.com" target="_blank" rel="noopener">Freebuff</a>
+</footer>
+
+<script>
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy") || "";
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallbackCopy(text); done();
+        });
+      } else {
+        fallbackCopy(text); done();
+      }
+    });
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>

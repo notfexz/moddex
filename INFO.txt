@@ -1,0 +1,149 @@
+FexzdClient for Scary Baboon - Rooted Android Edition
+=====================================================
+
+Name: FexzdClient
+Version: 1.0.0
+Game: Scary Baboon
+Made with Freebuff: https://freebuff.com
+Owner / GitHub: https://notfexz.github.io
+Stripes: https://stripes.lol/fexz
+Based on: Stripes BWAH menu (example menu)
+
+Root is required. This runs the Frida menu directly on a rooted ARM64
+Android / Meta Quest device. No PC, ADB, Python client, or frida-server
+is needed after you copy the folder to the device.
+
+This zip extracts to one folder named FexzdClient. Extract it and keep
+the folder structure intact.
+
+
+FEATURES
+--------
+- OP page: Fly, Platforms [G], No Clip, Crash All, Crash Gun, Gore Spam,
+  Kill Gun, Kill All, Kick All, Anti Monster, Anticheat Bypass,
+  Infinite Gold, VIP Room, Set Master, Destroy All, Lag All.
+- Misc page: Staff Room, Buy All Shop Items, Add Coins, and other mods.
+- Spawn Items page: Next Item, Prev Item, and Spawn. Spawns the selected
+  item in your right hand.
+- Prefabs page: Spawns a known item or weapon prefab in your right hand.
+- Info page: Shows the version and that the menu is based on the Stripes
+  BWAH menu. Links open Freebuff, the Owner page, GitHub, and stripes.lol.
+- Owner page: GitHub button opens https://notfexz.github.io
+  stripes.lol button opens https://stripes.lol/fexz
+
+
+CONTROLS
+--------
+- Left controller X button: open or close the menu.
+- Right hand: point at menu buttons and press the trigger.
+- First open of a session: short FexzdClient intro animation plays.
+- Menu colors: dark green background, red buttons.
+- Right trigger: fire Crash Gun, Kill Gun, or Gore Spam when enabled.
+- Fly: enable on the OP or Movement page, then hold right B to fly.
+- Platforms: enable on the OP or Movement page, then hold grip.
+- No Clip: enable on the OP or Movement page, then hold right trigger
+  to pass through walls.
+- Gore Spam: summons dead baboon ragdolls at your aim point while you
+  hold the right trigger. It tries RagdollV2, RagdollNoForce, Ragdoll,
+  and other dead baboon prefab names until one works.
+
+
+FEXZDINJECT APP (APK)
+----------------------
+FexzdInject is an Android app with the same dark green and red style as
+the menu. It shows the credits and an INJECT button. The INJECT button
+runs this root command:
+
+   su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'"
+
+Install the APK on the Quest / Android device:
+
+   adb install -r FexzdInject.apk
+
+Or copy FexzdInject.apk to the device, tap it, and allow install from
+unknown sources. The app package is com.fexzd.inject. The APK is also
+inside this folder as FexzdClient/FexzdInject.apk.
+
+Steps to use FexzdInject:
+1. Extract FexzdClient to /storage/emulated/0/Download/FexzdClient.
+2. Install and open FexzdInject.
+3. Start Scary Baboon and wait until it loads.
+4. Tap INJECT and grant root access when prompted.
+5. Read the output on the app screen to check for errors.
+
+
+EXTRACT AND RUN ON ANDROID / QUEST
+----------------------------------
+1. Put FexzdClient.zip in your Downloads folder.
+2. Open Termux and extract it. This creates the folder FexzdClient:
+
+   unzip -o /storage/emulated/0/Download/FexzdClient.zip -d /storage/emulated/0/Download/
+
+   Or extract FexzdClient.zip with a file manager. The zip already has
+   the FexzdClient folder at its top level, so extraction creates it.
+3. Check that this file exists:
+
+   /storage/emulated/0/Download/FexzdClient/run-android.sh
+
+4. Start Scary Baboon and wait until it finishes loading.
+5. Run this command in Termux:
+
+   su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'"
+
+If you copy the folder from a PC (MTP or adb), use:
+
+   adb push FexzdClient /sdcard/Download/
+
+Then run the same su command above.
+
+
+IF AUTOMATIC GAME DETECTION FAILS
+---------------------------------
+Find the game process:
+
+   su -c 'ps -A | grep -i baboon'
+
+Run with its PID:
+
+   su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh' --pid 12345"
+
+Or run with the exact package/process name:
+
+   su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh' --target exact.package.name"
+
+For diagnostic logs, add --foreground:
+
+   su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh' --foreground"
+
+Fully restart Scary Baboon before injecting again.
+
+
+REBUILD FROM SOURCE ON A PC
+---------------------------
+Requirements: Node.js and npm.
+
+   cd FexzdClient
+   npm install
+   npm run check
+
+The editable menu source is fexzd_menu.ts. The generated agent is
+android/agent.js. npm run check rebuilds android/agent.js and runs the
+project checks.
+
+
+FILES
+-----
+- run-android.sh: on-device launcher (use this on Quest/Android).
+- run.bat: Windows PC launcher.
+- fexzd_menu.ts: menu source code.
+- android/agent.js: built menu agent used by the launcher.
+- android/run-on-device.sh: actual on-device script called by run-android.sh.
+- android/vendor/frida-inject: official Frida Android ARM64 injector.
+- README.md: project readme.
+- INFO.txt: this file.
+- FexzdInject.apk: Android app that opens with credits and runs the
+  Inject command from an INJECT button.
+- THIRD_PARTY_NOTICES.md: third-party notices.
+
+Use this only on hardware and software you are authorized to modify.
+Game updates can break class or method names and may cause crashes.
