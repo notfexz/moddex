@@ -1,0 +1,13 @@
+{
+  "name": "moddex-bwah-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Moddex Bwah CLI, runnable directly on rooted ARM64 Android",
+  "scripts": {
+    "build:agent": "bash scripts/build-agent.sh",
+    "check": "npm run build:agent && bash scripts/check.sh"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

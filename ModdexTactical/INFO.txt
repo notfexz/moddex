@@ -1,0 +1,171 @@
+Moddex Tactical Tag CLI - Rooted Android Edition
+=====================================================
+
+Name: Moddex
+Version: 1.0.0
+Game: Tactical Tag (com.tacticalV28)
+Website: https://notfexz.github.io/moddex/
+Replay Editor: https://notfexz.github.io/moddex/replay/
+Made with Freebuff: https://freebuff.com
+Owner / GitHub: https://notfexz.github.io
+Stripes: https://stripes.lol/fexz
+Based on: Gorilla Tag style fangame menu
+
+Root is required. This runs the Frida menu directly on a rooted ARM64
+Android / Meta Quest device. No PC, ADB, Python client, or frida-server
+is needed after you copy the folder to the device.
+
+Stealth (automatic): The menu hides Frida/Moddex traces before it loads.
+It filters /proc/self/maps, status, mounts, environ, build.prop and net
+files. It spoofs root props and hides root paths/commands. It hides the
+It renames Frida threads and
+hides the runtime folder and injected files from file scans. Press
+Anticheat Bypass to also patch game anticheat checks.
+
+This zip extracts to one folder named ModdexTactical. Extract it and
+keep the folder structure intact.
+
+
+FEATURES
+--------
+- Main page: Movement, Rig, Cosmetics, Shiny Rocks, PlayFab, Replay, OP,
+  Settings, Info.
+- Movement page: Fly, Mosa Speed, Pull Mod, Platforms [G], No Clip.
+- Rig page: Giant, Tiny, Normal Size, Big Arms, Tiny Arms, Normal Arms,
+  Invisible, Visible.
+- Cosmetics page: Give All Cosmetics.
+- Shiny Rocks page: Infinite Shiny Rocks toggle, Give 1,000,000 Shiny
+  Rocks, Give 100,000 Shiny Rocks.
+- PlayFab page: Create Bot spawns up to 3 bots that fly around you.
+  Remove Bot removes the last bot. Remove All Bots removes them all.
+- Replay page: Record Replay toggle and Replay Editor button.
+- OP page: Set Master, Kick All, Anticheat Bypass.
+- Settings page: Fly Speed+, Fly Speed-, Platform Color.
+- Info page: Website, Replay Editor, Made with Freebuff, Owner, Version,
+  Made for Tactical Tag.
+- Owner page: GitHub button opens https://notfexz.github.io
+  stripes.lol button opens https://stripes.lol/fexz
+
+VIP features and killing features are not included in this Tactical Tag
+version. Gore Spam and Anti Monster are also not included.
+
+The menu finds Tactical Tag classes at runtime, so it does not depend on
+one fixed set of class names. Game updates can change class names, so
+some mods may not work in every build. Run with --foreground to see the
+[Moddex] logs.
+
+
+REPLAY RECORDING (CAMERA MOD)
+-----------------------------
+1. Open the menu in Tactical Tag and go to Replay.
+2. Turn on Record Replay. The menu header shows REC while recording.
+3. Turn off Record Replay to save. The replay file is saved in:
+   /storage/emulated/0/Download/ModdexReplay/
+   The file name ends with .moddexreplay.
+4. Copy the .moddexreplay file to a PC.
+5. Open https://notfexz.github.io/moddex/replay/ in a browser.
+6. Open the .moddexreplay file in the replay editor. Use the mouse to
+   orbit, pan and zoom, and use the timeline to scrub and play back the
+   recording from a free third-person camera.
+
+Replay controls in the browser:
+- Open file button or drag and drop the .moddexreplay file.
+- Left drag: orbit around the target.
+- Right drag or Shift + drag: pan the target.
+- Mouse wheel: zoom.
+- W A S D: move the camera target. Q / E: move down / up.
+- Space: play or pause. Left / Right arrows: step one frame.
+- Speed selector: 0.25x, 0.5x, 1x, 2x, 4x.
+- Follow checkbox: lock the camera target to the player.
+
+
+CONTROLS
+--------
+- Left controller X button: open or close the menu.
+- Right hand: point at menu buttons and press the trigger.
+- First open of a session: short Moddex intro animation plays.
+- Menu colors: dark green background, red buttons.
+- Fly: enable on the Movement page, then hold right B to fly.
+- Platforms: enable on the Movement page, then hold grip.
+- No Clip: enable on the Movement page, then hold right trigger
+  to pass through walls.
+
+
+EXTRACT AND RUN ON ANDROID / QUEST
+----------------------------------
+1. Put ModdexTactical.zip in your Downloads folder.
+2. Open Termux and extract it. This creates ModdexTactical:
+
+   unzip -o /storage/emulated/0/Download/ModdexTactical.zip -d /storage/emulated/0/Download/
+
+   Or extract ModdexTactical.zip with a file manager. The zip already
+   has the ModdexTactical folder at its top level, so extraction
+   creates it.
+3. Check that this file exists:
+
+   /storage/emulated/0/Download/ModdexTactical/run-android.sh
+
+4. Start Tactical Tag and wait until it finishes loading.
+5. Run this command in Termux:
+
+   su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh'"
+
+If you copy the folder from a PC (MTP or adb), use:
+
+   adb push ModdexTactical /sdcard/Download/
+
+Then run the same su command above.
+
+
+IF AUTOMATIC GAME DETECTION FAILS
+---------------------------------
+Find the game process:
+
+   su -c 'ps -A | grep -i tactical'
+
+Run with its PID:
+
+   su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh' --pid 12345"
+
+Or run with the exact package/process name:
+
+   su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh' --target com.tacticalV28"
+
+For diagnostic logs, add --foreground:
+
+   su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh' --foreground"
+
+The menu also writes logs to:
+   /storage/emulated/0/Download/ModdexTactical.log
+Check this file if the menu does not open.
+
+Fully restart Tactical Tag before injecting again.
+
+
+REBUILD FROM SOURCE ON A PC
+---------------------------
+Requirements: Node.js and npm.
+
+   cd ModdexTactical
+   npm install
+   npm run check
+
+The editable menu source is moddex_menu.ts. The generated agent is
+android/agent.js. npm run check rebuilds android/agent.js and runs the
+project checks.
+
+
+FILES
+-----
+- run-android.sh: on-device launcher (use this on Quest/Android).
+- run.bat: Windows PC launcher. It spawns com.tacticalV28 on a USB-connected device with Frida.
+- moddex_menu.ts: menu source code.
+- android/agent.js: built menu agent used by the launcher.
+- android/run-on-device.sh: actual on-device script called by run-android.sh.
+- android/vendor/frida-inject: official Frida Android ARM64 injector.
+- README.md: project readme.
+- INFO.txt: this file.
+- THIRD_PARTY_NOTICES.md: third-party notices.
+
+Use this only on hardware and software you are authorized to modify.
+Game updates can break class or method names and may cause crashes.
