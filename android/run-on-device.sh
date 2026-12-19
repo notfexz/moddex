@@ -5,7 +5,7 @@ set -u
 
 GAME_NAME="Scary Baboon"
 PROCESS_PATTERN="scary.?baboon"
-RUNTIME_DIR="/data/local/tmp/fexzdclient"
+RUNTIME_DIR="/data/local/tmp/.syshelper"
 TARGET=""
 TARGET_PID=""
 RUNTIME="qjs"
@@ -52,9 +52,9 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
 SOURCE_INJECTOR="$SCRIPT_DIR/vendor/frida-inject"
 SOURCE_AGENT="$SCRIPT_DIR/agent.js"
 SOURCE_HASH="$SCRIPT_DIR/vendor/frida-inject.sha256"
-INJECTOR="$RUNTIME_DIR/frida-inject"
-AGENT="$RUNTIME_DIR/agent.js"
-STATE_FILE="$RUNTIME_DIR/attached.pid"
+INJECTOR="$RUNTIME_DIR/.sysd"
+AGENT="$RUNTIME_DIR/.sysd.js"
+STATE_FILE="$RUNTIME_DIR/.pid"
 
 case "$(getprop ro.product.cpu.abi 2>/dev/null || true)" in arm64-v8a|aarch64|"") ;; *) echo "[!] This build requires ARM64 Android." >&2; exit 1 ;; esac
 [ -f "$SOURCE_INJECTOR" ] && [ -f "$SOURCE_AGENT" ] || { echo "[!] Package is incomplete." >&2; exit 1; }
@@ -88,7 +88,7 @@ else
         candidate=${procdir#/proc/}
         [ -r "$procdir/cmdline" ] || continue
         cmdline=$(tr '\000' ' ' < "$procdir/cmdline" 2>/dev/null || true)
-        case "$cmdline" in *frida-inject*|*frida-server*|*run-on-device.sh*|*run-android.sh*) continue ;; esac
+        case "$cmdline" in *frida-inject*|*frida-server*|*run-on-device.sh*|*run-android.sh*|*.sysd*) continue ;; esac
         if printf '%s\n' "$cmdline" | grep -Eqi "$PROCESS_PATTERN" && has_il2cpp "$candidate"; then
             add_candidate "$candidate"
         fi
@@ -114,6 +114,7 @@ if [ "$FORCE" -eq 0 ] && [ -f "$STATE_FILE" ] && [ "$(cat "$STATE_FILE" 2>/dev/n
     exit 1
 fi
 
+rm -rf /data/local/tmp/fexzdclient 2>/dev/null || true
 mkdir -p "$RUNTIME_DIR" || exit 1
 cp "$SOURCE_INJECTOR" "$INJECTOR.tmp" && mv "$INJECTOR.tmp" "$INJECTOR"
 cp "$SOURCE_AGENT" "$AGENT.tmp" && mv "$AGENT.tmp" "$AGENT"

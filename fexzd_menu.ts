@@ -126,6 +126,571 @@ class XRInputHandler {
   }
 }
 
+//#region FexzdClient stealth (injection detection bypass)
+// This runs before the menu loads. It hides Frida and Fexzd traces from
+// memory-map scans, thread-name scans, local port/file scans, and app scans.
+declare const Java: any;
+
+let fexzdStealthInstalled = false;
+let fexzdStealthBusy = false;
+let fexzdStealthThreadIndex = 0;
+const fexzdStealthHooked: { [key: string]: boolean } = {};
+const fexzdStealthCallbacks: any[] = [];
+const fexzdStealthThreadNames = ["Job.Worker 0", "Job.Worker 1", "Job.Worker 2", "UnityWorker"];
+const fexzdStealthPathRe = /(frida|fexzd|linjector|gum-js|re\.frida|lsposed|zygisk|xposed|riru|magisk|syshelper|\.sysd)/i;
+const fexzdStealthEntryRe = /(frida|fexzd|linjector|gum-js|re\.frida|lsposed|zygisk|xposed|riru|magisk|syshelper|\.sysd)/i;
+const fexzdStealthRootRe = /(^|\/)(su|magisk|magiskinit|magiskhide|magiskpolicy|magiskboot|resetprop|superuser|supersu|busybox|frida-server|frida-inject)(\/|$)/i;
+
+function fexzdIsHiddenPath(path: string): boolean {
+  if (!path) return false;
+  const lower = path.toLowerCase();
+  if (fexzdStealthPathRe.test(lower) || fexzdStealthRootRe.test(lower)) return true;
+  if (lower.indexOf("/data/adb") === 0) return true;
+  if (/(^|\/)(\.magisk|magisk|sbin\/\.magisk)(\/|$)/.test(lower)) return true;
+  return false;
+}
+
+function fexzdIsHiddenCommand(command: string): boolean {
+  if (!command) return false;
+  const lower = command.toLowerCase();
+  if (fexzdIsHiddenPath(lower)) return true;
+  if (/(^|[\s;&|()'"\/])(su|magisk|magiskinit|magiskhide|magiskpolicy|magiskboot|resetprop|superuser|supersu|busybox|frida-server|frida-inject)([\s;&|()'";]|$)/.test(lower)) return true;
+  return false;
+}
+
+function fexzdIsHiddenEntry(name: string): boolean {
+  if (!name) return false;
+  if (fexzdStealthEntryRe.test(name)) return true;
+  const lower = name.toLowerCase();
+  return ["su", "magisk", "magiskinit", "magiskhide", "magiskpolicy", "magiskboot", "resetprop", "superuser", "supersu", "busybox", "frida-server", "frida-inject"].indexOf(lower) !== -1;
+}
+
+function fexzdIsSanitizeTarget(path: string): boolean {
+  const lower = path.toLowerCase();
+  const pid = String(Process.id);
+  if (lower.indexOf("/proc/") === 0) {
+    if (/\/(maps|smaps|smaps_rollup)$/.test(lower)) {
+      const m = lower.match(/^\/proc\/(\d+)/);
+      if (!m || m[1] === pid) return true;
+    }
+    if (/^\/proc\/(self|thread-self|\d+)\/status$/.test(lower)) {
+      const m = lower.match(/^\/proc\/(\d+)/);
+      return !m || m[1] === pid;
+    }
+    if (/^\/proc\/(self|thread-self|\d+)\/(mounts|mountinfo)$/.test(lower)) {
+      const m = lower.match(/^\/proc\/(\d+)/);
+      return !m || m[1] === pid;
+    }
+    if (/^\/proc\/(self|thread-self|\d+)\/environ$/.test(lower)) {
+      const m = lower.match(/^\/proc\/(\d+)/);
+      return !m || m[1] === pid;
+    }
+    if (/^\/proc\/net\/(tcp|tcp6|udp|udp6|unix)$/.test(lower)) return true;
+  }
+  if (/\/(system|vendor|product|odm)\/build\.prop$/.test(lower)) return true;
+  return false;
+}
+
+function fexzdSanitizeContent(path: string, content: string): string {
+  const lower = path.toLowerCase();
+  if (/\/(maps|smaps|smaps_rollup)$/.test(lower)) {
+    return content.split("\n").filter(function (line) {
+      if (!line) return true;
+      const l = line.toLowerCase();
+      if (l.indexOf("frida") !== -1 || l.indexOf("gum") !== -1 || l.indexOf("fexzd") !== -1 || l.indexOf("syshelper") !== -1) return false;
+      if (l.indexOf("linjector") !== -1 || l.indexOf("re.frida") !== -1 || l.indexOf("magisk") !== -1 || l.indexOf("lsposed") !== -1 || l.indexOf("zygisk") !== -1 || l.indexOf("xposed") !== -1 || l.indexOf("riru") !== -1) return false;
+      if (l.indexOf("/data/local/tmp/") !== -1) return false;
+      return true;
+    }).join("\n");
+  }
+  if (/\/status$/.test(lower)) {
+    return content.split("\n").map(function (line) {
+      return /^TracerPid\s*:/.test(line) ? "TracerPid:\t0" : line;
+    }).join("\n");
+  }
+  if (/^\/proc\/net\//.test(lower)) {
+    return content.split("\n").filter(function (line) {
+      const l = line.toLowerCase();
+      if (l.indexOf("frida") !== -1 || l.indexOf("fexzd") !== -1 || l.indexOf("syshelper") !== -1 || l.indexOf("re.frida") !== -1) return false;
+      if (l.indexOf("69a2") !== -1 || l.indexOf("69a1") !== -1) return false;
+      return true;
+    }).join("\n");
+  }
+  if (/\/(mounts|mountinfo)$/.test(lower)) {
+    return content.split("\n").filter(function (line) {
+      const l = line.toLowerCase();
+      if (l.indexOf("magisk") !== -1 || l.indexOf("frida") !== -1 || l.indexOf("fexzd") !== -1 || l.indexOf("syshelper") !== -1) return false;
+      if (l.indexOf("lsposed") !== -1 || l.indexOf("zygisk") !== -1 || l.indexOf("xposed") !== -1 || l.indexOf("riru") !== -1) return false;
+      return true;
+    }).join("\n");
+  }
+  if (/\/environ$/.test(lower)) {
+    return content.split("\0").filter(function (part) {
+      const l = part.toLowerCase();
+      return l.indexOf("frida") === -1 && l.indexOf("gum") === -1 && l.indexOf("fexzd") === -1 && l.indexOf("syshelper") === -1;
+    }).join("\0");
+  }
+  if (/build\.prop$/.test(lower)) {
+    return content.split("\n").map(function (line) {
+      let l = line;
+      l = l.replace(/ro\.debuggable=1/g, "ro.debuggable=0");
+      l = l.replace(/ro\.secure=0/g, "ro.secure=1");
+      l = l.replace(/ro\.build\.tags=[^\r\n]*test-keys/g, "ro.build.tags=release-keys");
+      l = l.replace(/ro\.build\.type=[^\r\n]*/g, "ro.build.type=user");
+      return l;
+    }).join("\n");
+  }
+  return content;
+}
+
+function fexzdInstallStealth() {
+  if (fexzdStealthInstalled) return;
+  fexzdStealthInstalled = true;
+  try {
+    const libc = Process.findModuleByName("libc.so");
+    if (!libc) return;
+    const findExport = function (name: string): any {
+      try { return libc.findExportByName(name); } catch (_) { return null; }
+    };
+    const openPtr = findExport("open");
+    const readPtr = findExport("read");
+    const writePtr = findExport("write");
+    const closePtr = findExport("close");
+    const lseekPtr = findExport("lseek");
+    if (!openPtr || !readPtr || !writePtr || !closePtr) return;
+    const realOpen = new NativeFunction(openPtr, "int", ["pointer", "int", "int"]);
+    const realRead = new NativeFunction(readPtr, "int", ["int", "pointer", "int"]);
+    const realWrite = new NativeFunction(writePtr, "int", ["int", "pointer", "int"]);
+    const realClose = new NativeFunction(closePtr, "int", ["int"]);
+    const realLseek = lseekPtr ? new NativeFunction(lseekPtr, "long", ["int", "long", "int"]) : null;
+    let memfdCreate: any = null;
+    const memfdPtr = findExport("memfd_create");
+    if (memfdPtr) {
+      memfdCreate = new NativeFunction(memfdPtr, "int", ["pointer", "int"]);
+    } else {
+      const syscallPtr = findExport("syscall");
+      if (syscallPtr) {
+        const realSyscall = new NativeFunction(syscallPtr, "long", ["long", "pointer", "int"]);
+        memfdCreate = function (namePtr: any, flags: number) {
+          return realSyscall(279, namePtr, flags).toInt32();
+        };
+      }
+    }
+
+    function readRealText(path: string): string {
+      const fd = realOpen(Memory.allocUtf8String(path), 0, 0);
+      if (fd < 0) return "";
+      let out = "";
+      const chunk = Memory.alloc(65536);
+      for (let loop = 0; loop < 64; loop++) {
+        const n = realRead(fd, chunk, 65536);
+        if (n <= 0) break;
+        const raw = chunk.readByteArray(n) as ArrayBuffer;
+        if (!raw) break;
+        const bytes = new Uint8Array(raw);
+        for (let i = 0; i < n; i += 4096) {
+          const end = Math.min(i + 4096, n);
+          out += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes.subarray(i, end)) as any);
+        }
+      }
+      realClose(fd);
+      return out;
+    }
+
+    function createMemfd(data: string): number {
+      if (!memfdCreate) return -1;
+      const fd = memfdCreate(Memory.allocUtf8String("jit-cache"), 0);
+      if (fd < 0) return -1;
+      const bytes = new Uint8Array(data.length);
+      for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i) & 0xff;
+      if (bytes.length > 0) {
+        const buf = Memory.alloc(bytes.length);
+        buf.writeByteArray(bytes.buffer);
+        let written = 0;
+        while (written < bytes.length) {
+          const n = realWrite(fd, buf.add(written), bytes.length - written);
+          if (n <= 0) break;
+          written += n;
+        }
+      }
+      if (realLseek) realLseek(fd, 0, 0);
+      return fd;
+    }
+
+    function buildSanitized(path: string): number {
+      const content = readRealText(path);
+      if (content === null) return -1;
+      return createMemfd(fexzdSanitizeContent(path, content));
+    }
+
+    function hookOpenFamily(name: string, pathIndex: number) {
+      const addr = findExport(name);
+      if (!addr || fexzdStealthHooked[name]) return;
+      fexzdStealthHooked[name] = true;
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          if (fexzdStealthBusy) return;
+          try {
+            const p = args[pathIndex];
+            if (p.isNull()) return;
+            const path = p.readUtf8String();
+            if (!path) return;
+            fexzdStealthBusy = true;
+            try {
+              if (fexzdIsHiddenPath(path)) {
+                args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+                return;
+              }
+              if (fexzdIsSanitizeTarget(path)) {
+                const fd = buildSanitized(path);
+                if (fd >= 0) {
+                  this.memfd = fd;
+                  args[pathIndex] = Memory.allocUtf8String("/proc/self/fd/" + fd);
+                }
+              }
+            } finally {
+              fexzdStealthBusy = false;
+            }
+          } catch (_) { fexzdStealthBusy = false; }
+        },
+        onLeave(retval) {
+          if (this.memfd !== undefined && this.memfd >= 0) {
+            try { realClose(this.memfd); } catch (_) { }
+            this.memfd = -1;
+          }
+        }
+      });
+    }
+
+    function hookPathFamily(name: string, pathIndex: number) {
+      const addr = findExport(name);
+      if (!addr || fexzdStealthHooked[name]) return;
+      fexzdStealthHooked[name] = true;
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          if (fexzdStealthBusy) return;
+          try {
+            const p = args[pathIndex];
+            if (p.isNull()) return;
+            const path = p.readUtf8String();
+            if (path && fexzdIsHiddenPath(path)) {
+              args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+            }
+          } catch (_) { }
+        }
+      });
+    }
+
+    hookOpenFamily("open", 0);
+    hookOpenFamily("open64", 0);
+    hookOpenFamily("openat", 1);
+    hookOpenFamily("openat64", 1);
+    hookOpenFamily("fopen", 0);
+    hookOpenFamily("fopen64", 0);
+
+    const pathHooks: [string, number][] = [
+      ["access", 0], ["faccessat", 1], ["stat", 0], ["lstat", 0], ["stat64", 0], ["lstat64", 0], ["fstatat", 1], ["fstatat64", 1]
+    ];
+    for (const item of pathHooks) hookPathFamily(item[0], item[1]);
+
+    function hookCommandFamily(name: string) {
+      const addr = findExport(name);
+      if (!addr || fexzdStealthHooked[name]) return;
+      fexzdStealthHooked[name] = true;
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          if (fexzdStealthBusy) return;
+          try {
+            const p = args[0];
+            if (p.isNull()) return;
+            const command = p.readUtf8String();
+            if (command && fexzdIsHiddenCommand(command)) {
+              args[0] = Memory.allocUtf8String("false");
+            }
+          } catch (_) { }
+        }
+      });
+    }
+    hookCommandFamily("system");
+    hookCommandFamily("popen");
+
+    function hookExecFamily(name: string, pathIndex: number) {
+      const addr = findExport(name);
+      if (!addr || fexzdStealthHooked[name]) return;
+      fexzdStealthHooked[name] = true;
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          if (fexzdStealthBusy) return;
+          try {
+            const p = args[pathIndex];
+            if (p.isNull()) return;
+            const path = p.readUtf8String();
+            if (path && fexzdIsHiddenPath(path)) {
+              args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+            }
+          } catch (_) { }
+        }
+      });
+    }
+    hookExecFamily("execve", 0);
+    hookExecFamily("execv", 0);
+    hookExecFamily("execvp", 0);
+    hookExecFamily("posix_spawn", 1);
+
+    function hookSystemProperty() {
+      const addr = findExport("__system_property_get");
+      if (!addr || fexzdStealthHooked["__system_property_get"]) return;
+      fexzdStealthHooked["__system_property_get"] = true;
+      const spoof: { [key: string]: string } = {
+        "ro.debuggable": "0",
+        "ro.secure": "1",
+        "ro.build.tags": "release-keys",
+        "ro.build.type": "user",
+        "service.adb.root": "0",
+        "init.svc.adb": "stopped",
+        "ro.boot.verifiedbootstate": "green",
+        "ro.boot.flash.locked": "1",
+        "ro.boot.vbmeta.device_state": "locked",
+        "sys.oem_unlock_allowed": "0"
+      };
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          this.spoofValue = undefined;
+          try {
+            const name = args[0].isNull() ? "" : args[0].readUtf8String();
+            if (Object.prototype.hasOwnProperty.call(spoof, name)) {
+              this.spoofValue = spoof[name];
+              this.valuePtr = args[1];
+            }
+          } catch (_) { }
+        },
+        onLeave(retval) {
+          if (this.spoofValue !== undefined && this.valuePtr && !this.valuePtr.isNull()) {
+            try {
+              this.valuePtr.writeUtf8String(this.spoofValue);
+              retval.replace(ptr(this.spoofValue.length));
+            } catch (_) { }
+          }
+        }
+      });
+    }
+    hookSystemProperty();
+
+    function hookReaddir(name: string) {
+      const addr = findExport(name);
+      if (!addr || fexzdStealthHooked[name]) return;
+      fexzdStealthHooked[name] = true;
+      const realReaddir = new NativeFunction(addr, "pointer", ["pointer"]);
+      const nameOffset = Process.pointerSize === 8 ? 19 : 11;
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          this.dirp = args[0];
+        },
+        onLeave(retval) {
+          if (fexzdStealthBusy) return;
+          try {
+            let cur = retval;
+            let skipped = 0;
+            while (!cur.isNull() && skipped < 128) {
+              const namePtr = cur.add(nameOffset).readPointer();
+              const entryName = namePtr.isNull() ? "" : namePtr.readUtf8String();
+              if (!entryName || !fexzdIsHiddenEntry(entryName)) break;
+              fexzdStealthBusy = true;
+              try { cur = realReaddir(this.dirp); } finally { fexzdStealthBusy = false; }
+              skipped++;
+            }
+            if (skipped > 0) retval.replace(cur);
+          } catch (_) { }
+        }
+      });
+    }
+    hookReaddir("readdir");
+    hookReaddir("readdir64");
+
+    function hookDlIterate() {
+      const addr = findExport("dl_iterate_phdr");
+      if (!addr || fexzdStealthHooked["dl_iterate_phdr"]) return;
+      fexzdStealthHooked["dl_iterate_phdr"] = true;
+      const wrappers: { [key: string]: any } = {};
+      Interceptor.attach(addr, {
+        onEnter(args) {
+          if (fexzdStealthBusy) return;
+          try {
+            const cb = args[0];
+            const key = cb.toString();
+            let wrapper = wrappers[key];
+            if (!wrapper) {
+              const origCb = new NativeFunction(cb, "int", ["pointer", "pointer", "pointer"]);
+              wrapper = new NativeCallback(function (info: any, size: any, data: any) {
+                try {
+                  const namePtr = info.add(Process.pointerSize).readPointer();
+                  if (!namePtr.isNull()) {
+                    const moduleName = namePtr.readUtf8String();
+                    if (moduleName && fexzdIsHiddenPath(moduleName)) return 0;
+                  }
+                } catch (_) { }
+                return origCb(info, size, data);
+              }, "int", ["pointer", "pointer", "pointer"]);
+              wrappers[key] = wrapper;
+              fexzdStealthCallbacks.push(wrapper);
+            }
+            args[0] = wrapper;
+          } catch (_) { }
+        }
+      });
+    }
+    hookDlIterate();
+
+    function renameThreads() {
+      try {
+        const threads = Process.enumerateThreads();
+        for (const th of threads) {
+          fexzdStealthBusy = true;
+          let name = "";
+          try { name = readRealText("/proc/self/task/" + th.id + "/comm").replace(/[\r\n]/g, ""); } catch (_) { }
+          fexzdStealthBusy = false;
+          if (!name) continue;
+          if (/gum|frida|linjector|gmain|gdbus/i.test(name)) {
+            const newName = fexzdStealthThreadNames[fexzdStealthThreadIndex++ % fexzdStealthThreadNames.length];
+            fexzdStealthBusy = true;
+            try {
+              const fd = realOpen(Memory.allocUtf8String("/proc/self/task/" + th.id + "/comm"), 1, 0);
+              if (fd >= 0) {
+                const buf = Memory.allocUtf8String(newName);
+                realWrite(fd, buf, newName.length);
+                realClose(fd);
+              }
+            } catch (_) { }
+            fexzdStealthBusy = false;
+          }
+        }
+      } catch (_) { }
+    }
+    renameThreads();
+    const timer = (globalThis as any).setInterval;
+    if (typeof timer === "function") timer(renameThreads, 750);
+    console.log("[Fexzd] Stealth hooks installed");
+  } catch (e) {
+    console.log("[Fexzd] Stealth native hooks failed: " + e);
+  }
+  fexzdInstallJavaStealth();
+}
+
+function fexzdIsHiddenPackage(name: string): boolean {
+  if (!name) return false;
+  const lower = ("" + name).toLowerCase();
+  return lower.indexOf("fexzd") !== -1 || lower.indexOf("frida") !== -1;
+}
+
+function fexzdInstallJavaStealth() {
+  try {
+    if (typeof Java === "undefined" || !Java.available) return;
+    Java.perform(function () {
+      try {
+        const ArrayList = Java.use("java.util.ArrayList");
+        const fieldText = function (obj: any, fieldName: string): string {
+          try {
+            const f = obj[fieldName];
+            if (f === null || f === undefined) return "";
+            if (typeof f === "object" && "value" in f) return "" + f.value;
+            return "" + f;
+          } catch (_) { return ""; }
+        };
+        const filterList = function (list: any, fields: string[]): any {
+          if (!list) return list;
+          try {
+            const out = ArrayList.$new();
+            const size = list.size();
+            for (let i = 0; i < size; i++) {
+              const item = list.get(i);
+              let bad = false;
+              for (const field of fields) {
+                if (fexzdIsHiddenPackage(fieldText(item, field))) { bad = true; break; }
+              }
+              if (!bad) out.add(item);
+            }
+            return out;
+          } catch (_) { return list; }
+        };
+        const PM = Java.use("android.app.ApplicationPackageManager");
+        try {
+          PM.getInstalledPackages.overload("int").implementation = function (flags: any) {
+            return filterList(this.getInstalledPackages(flags), ["packageName"]);
+          };
+        } catch (_) { }
+        try {
+          PM.getInstalledApplications.overload("int").implementation = function (flags: any) {
+            return filterList(this.getInstalledApplications(flags), ["packageName"]);
+          };
+        } catch (_) { }
+        try {
+          PM.getInstalledPackagesAsUser.overload("int", "int").implementation = function (flags: any, userId: any) {
+            return filterList(this.getInstalledPackagesAsUser(flags, userId), ["packageName"]);
+          };
+        } catch (_) { }
+        const NFE = Java.use("android.content.pm.PackageManager$NameNotFoundException");
+        try {
+          PM.getPackageInfo.overload("java.lang.String", "int").implementation = function (pkg: any, flags: any) {
+            if (fexzdIsHiddenPackage(pkg)) throw NFE.$new("" + pkg);
+            return this.getPackageInfo(pkg, flags);
+          };
+        } catch (_) { }
+        try {
+          PM.getApplicationInfo.overload("java.lang.String", "int").implementation = function (pkg: any, flags: any) {
+            if (fexzdIsHiddenPackage(pkg)) throw NFE.$new("" + pkg);
+            return this.getApplicationInfo(pkg, flags);
+          };
+        } catch (_) { }
+        try {
+          PM.getPackagesForUid.overload("int").implementation = function (uid: any) {
+            const result = this.getPackagesForUid(uid);
+            if (!result) return result;
+            const kept: any[] = [];
+            for (let i = 0; i < result.length; i++) {
+              if (!fexzdIsHiddenPackage(result[i])) kept.push(result[i]);
+            }
+            return Java.array("java.lang.String", kept);
+          };
+        } catch (_) { }
+        const AM = Java.use("android.app.ActivityManager");
+        try {
+          AM.getRunningAppProcesses.implementation = function () {
+            return filterList(this.getRunningAppProcesses(), ["processName", "processName"]);
+          };
+        } catch (_) { }
+        try {
+          const FileClass = Java.use("java.io.File");
+          FileClass.exists.implementation = function () {
+            try {
+              if (fexzdIsHiddenPath("" + this.getAbsolutePath())) return false;
+            } catch (_) { }
+            return this.exists();
+          };
+          try {
+            FileClass.listFiles.overload().implementation = function () {
+              const arr = this.listFiles();
+              if (!arr) return arr;
+              const kept: any[] = [];
+              for (let i = 0; i < arr.length; i++) {
+                let path = "";
+                try { path = "" + arr[i].getAbsolutePath(); } catch (_) { }
+                if (!fexzdIsHiddenPath(path)) kept.push(arr[i]);
+              }
+              return Java.array("java.io.File", kept);
+            };
+          } catch (_) { }
+        } catch (_) { }
+        console.log("[Fexzd] Java package hiding installed");
+      } catch (e) {
+        console.log("[Fexzd] Java stealth error: " + e);
+      }
+    });
+  } catch (_) { }
+}
+
+fexzdInstallStealth();
+//#endregion
+
 Il2Cpp.perform(() => {
   const images = {
     "Assembly-CSharp": Il2Cpp.domain.assembly("Assembly-CSharp").image,
@@ -827,8 +1392,54 @@ Il2Cpp.perform(() => {
     } catch (_) { }
   }
 
+  function fexzdNeutralizeAnticheatClasses() {
+    let patched = 0;
+    try {
+      for (const asm of Il2Cpp.domain.assemblies) {
+        let asmName = "";
+        try { asmName = asm.name || ""; } catch (_) { continue; }
+        if (/^(mscorlib|System|Mono|Unity|Photon|Newtonsoft|Assembly-CSharp-firstpass|Il2Cpp)/i.test(asmName)) continue;
+        let image = null;
+        try { image = asm.image; } catch (_) { continue; }
+        if (!image) continue;
+        let classes: any[] = [];
+        try { classes = image.classes; } catch (_) { continue; }
+        for (const klass of classes) {
+          let fullName = "";
+          try { fullName = ((klass.namespace ? klass.namespace + "." : "") + klass.name); } catch (_) { continue; }
+          const lower = fullName.toLowerCase();
+          if (!/(anticheat|anti_cheat|antihack|anti_hack|detector|detection|integrity|treck|protection|exploit|moderation)/.test(lower)) continue;
+          let methods: any[] = [];
+          try { methods = klass.methods; } catch (_) { continue; }
+          for (const m of methods) {
+            let mName = "";
+            let returnName = "";
+            try {
+              mName = m.name.toLowerCase();
+              returnName = (m.returnType && m.returnType.name ? m.returnType.name : "").toLowerCase();
+            } catch (_) { continue; }
+            if (mName.indexOf(".") === 0) continue;
+            const returnsBool = returnName === "system.boolean" || returnName === "boolean";
+            if (returnsBool && /(detect|cheat|mod|inject|frida|hook|tamper|integrity|root|emulator|debug|valid|check|scan|ban|block|flag|sus|hack|exploit|malicious)/.test(mName)) {
+              try {
+                m.implementation = function () { return false; };
+                patched++;
+                console.log("[Fexzd] Patched anticheat check " + fullName + "::" + mName);
+              } catch (_) { }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.log("[Fexzd] Anticheat class scan failed: " + e);
+    }
+    console.log("[Fexzd] Anticheat check methods patched: " + patched);
+  }
+
   function enableAnticheatBypass() {
     anticheatBypassEnabled = true;
+    fexzdInstallStealth();
+    fexzdNeutralizeAnticheatClasses();
     patchReturn("MonkeyX.Services.PlayFabDataService", "get_IsModerator", true);
     patchReturn("MonkeyX.Services.PlayFabDataService", "HasItem", true);
     patchReturn("MonkeyX.Services.PlayFabDataService", "get_IsAdmin", true);

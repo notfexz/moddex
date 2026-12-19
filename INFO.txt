@@ -14,6 +14,13 @@ Root is required. This runs the Frida menu directly on a rooted ARM64
 Android / Meta Quest device. No PC, ADB, Python client, or frida-server
 is needed after you copy the folder to the device.
 
+Stealth (automatic): The menu hides Frida/Fexzd traces before it loads.
+It filters /proc/self/maps, status, mounts, environ, build.prop and net
+files. It spoofs root props and hides root paths/commands. It hides the
+FexzdInject package from package scans. It renames Frida threads and
+hides the runtime folder and injected files from file scans. Press
+Anticheat Bypass to also patch game anticheat checks.
+
 This zip extracts to one folder named FexzdClient. Extract it and keep
 the folder structure intact.
 
@@ -21,7 +28,8 @@ the folder structure intact.
 FEATURES
 --------
 - OP page: Fly, Platforms [G], No Clip, Crash All, Crash Gun, Gore Spam,
-  Kill Gun, Kill All, Kick All, Anti Monster, Anticheat Bypass,
+  Kill Gun, Kill All, Kick All, Anti Monster, Anticheat Bypass (also
+  patches game anticheat check methods),
   Infinite Gold, VIP Room, Set Master, Destroy All, Lag All.
 - Misc page: Staff Room, Buy All Shop Items, Add Coins, and other mods.
 - Spawn Items page: Next Item, Prev Item, and Spawn. Spawns the selected

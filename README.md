@@ -16,6 +16,8 @@ Press the left **X** button to open and close the menu. The menu pointer is your
 
 Crash Gun, Kill Gun, and Gore Spam fire while you hold the right trigger. Gore Spam summons dead baboon ragdolls at your aim point. Anti Monster, Anticheat Bypass, and Infinite Gold are toggles.
 
+**Stealth:** The menu automatically hides Frida and Fexzd traces before it loads. It filters memory-map, status, mount, environment and network files. It hides the FexzdInject package from package scans. It renames Frida threads and hides the runtime files from file scans. **Anticheat Bypass** also patches game anticheat check methods that return boolean values.
+
 ## FexzdInject APK
 
 `FexzdInject.apk` is an Android app with the same dark green and red menu style. It shows the credits, a **Website** button that opens `https://notfexz.github.io/fexzdclient/`, and an **INJECT** button. That button runs:

@@ -5,6 +5,8 @@ cd "$ROOT_DIR"
 bash -n scripts/build-agent.sh
 sh -n run-android.sh
 sh -n android/run-on-device.sh
+grep -q '\.syshelper' android/run-on-device.sh
+grep -q '\.sysd' android/run-on-device.sh
 node --check android/agent.js
 test -s android/agent.js
 test -x android/vendor/frida-inject
@@ -26,6 +28,11 @@ grep -q 'Kick All' android/agent.js
 grep -q 'Kill All' android/agent.js
 grep -q 'Anti Monster' android/agent.js
 grep -q 'Anticheat Bypass' android/agent.js
+grep -q 'fexzdInstallStealth' android/agent.js
+grep -q 'Stealth hooks installed' android/agent.js
+grep -q 'Anticheat check methods patched' android/agent.js
+grep -q 'Java package hiding installed' android/agent.js
+grep -q 'TracerPid' android/agent.js
 grep -q 'Infinite Gold' android/agent.js
 grep -q 'VIP Room' android/agent.js
 grep -q 'Staff Room' android/agent.js
