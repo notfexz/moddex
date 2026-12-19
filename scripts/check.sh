@@ -33,6 +33,7 @@ grep -q 'Buy All Shop Items' android/agent.js
 grep -q 'Spawn Items' android/agent.js
 grep -q 'Crash All' android/agent.js
 grep -q 'Made with Freebuff' android/agent.js
+grep -q 'notfexz.github.io/fexzdclient' android/agent.js
 grep -q 'notfexz.github.io' android/agent.js
 grep -q 'stripes.lol/fexz' android/agent.js
 grep -q 'Based on Stripes BWAH menu' android/agent.js

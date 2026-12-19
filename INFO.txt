@@ -4,6 +4,7 @@ FexzdClient for Scary Baboon - Rooted Android Edition
 Name: FexzdClient
 Version: 1.0.0
 Game: Scary Baboon
+Website: https://notfexz.github.io/fexzdclient/
 Made with Freebuff: https://freebuff.com
 Owner / GitHub: https://notfexz.github.io
 Stripes: https://stripes.lol/fexz
@@ -27,7 +28,8 @@ FEATURES
   item in your right hand.
 - Prefabs page: Spawns a known item or weapon prefab in your right hand.
 - Info page: Shows the version and that the menu is based on the Stripes
-  BWAH menu. Links open Freebuff, the Owner page, GitHub, and stripes.lol.
+  BWAH menu. The Website button opens https://notfexz.github.io/fexzdclient/
+  Links open Freebuff, the Owner page, GitHub, and stripes.lol.
 - Owner page: GitHub button opens https://notfexz.github.io
   stripes.lol button opens https://stripes.lol/fexz
 
@@ -51,8 +53,9 @@ CONTROLS
 FEXZDINJECT APP (APK)
 ----------------------
 FexzdInject is an Android app with the same dark green and red style as
-the menu. It shows the credits and an INJECT button. The INJECT button
-runs this root command:
+the menu. It shows the credits, a Website button for
+https://notfexz.github.io/fexzdclient/, and an INJECT button. The INJECT
+button runs this root command:
 
    su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'"
 

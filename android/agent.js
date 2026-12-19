@@ -5639,6 +5639,11 @@ globalThis.Il2Cpp = Il2Cpp;
       [
         // Info
         new ButtonInfo({
+          buttonText: "Website",
+          method: () => openUrl("https://notfexz.github.io/fexzdclient/"),
+          keepOn: false
+        }),
+        new ButtonInfo({
           buttonText: "Made with Freebuff",
           method: () => openUrl("https://freebuff.com"),
           keepOn: false

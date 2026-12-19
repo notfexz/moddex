@@ -143,24 +143,31 @@ public class MainActivity extends Activity {
         linksLp.topMargin = dp(10);
         credits.addView(links, linksLp);
 
-        Button freebuff = button("Freebuff", 13f, COLOR_RED, new View.OnClickListener() {
+        Button website = button("Website", 12f, COLOR_RED, new View.OnClickListener() {
+            public void onClick(View v) { openUrl("https://notfexz.github.io/fexzdclient/"); }
+        });
+        Button freebuff = button("Freebuff", 12f, COLOR_RED, new View.OnClickListener() {
             public void onClick(View v) { openUrl("https://freebuff.com"); }
         });
-        Button github = button("GitHub", 13f, COLOR_RED, new View.OnClickListener() {
+        Button github = button("GitHub", 12f, COLOR_RED, new View.OnClickListener() {
             public void onClick(View v) { openUrl("https://notfexz.github.io"); }
         });
-        Button stripes = button("stripes.lol", 13f, COLOR_RED, new View.OnClickListener() {
+        Button stripes = button("stripes.lol", 12f, COLOR_RED, new View.OnClickListener() {
             public void onClick(View v) { openUrl("https://stripes.lol/fexz"); }
         });
 
         LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        linkLp.rightMargin = dp(8);
-        links.addView(freebuff, linkLp);
+        linkLp.rightMargin = dp(6);
+        links.addView(website, linkLp);
         LinearLayout.LayoutParams linkLp2 = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        linkLp2.rightMargin = dp(8);
-        links.addView(github, linkLp2);
+        linkLp2.rightMargin = dp(6);
+        links.addView(freebuff, linkLp2);
+        LinearLayout.LayoutParams linkLp3 = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        linkLp3.rightMargin = dp(6);
+        links.addView(github, linkLp3);
         links.addView(stripes, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 

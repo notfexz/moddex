@@ -12,13 +12,13 @@ Press the left **X** button to open and close the menu. The menu pointer is your
 - **Misc page:** Staff Room, Buy All Shop Items, Add Coins, and other mods.
 - **Spawn Items page:** Next Item, Prev Item, and Spawn. It spawns the selected item in your right hand.
 - **Prefabs page:** Spawn a known item or weapon prefab in your right hand.
-- **Info page:** Shows the menu version and that it is based on the Stripes BWAH menu. It has links for Freebuff, the owner page, GitHub, and stripes.lol.
+- **Info page:** Shows the menu version and that it is based on the Stripes BWAH menu. It has buttons for the website (`https://notfexz.github.io/fexzdclient/`), Freebuff, the owner page, GitHub, and stripes.lol.
 
 Crash Gun, Kill Gun, and Gore Spam fire while you hold the right trigger. Gore Spam summons dead baboon ragdolls at your aim point. Anti Monster, Anticheat Bypass, and Infinite Gold are toggles.
 
 ## FexzdInject APK
 
-`FexzdInject.apk` is an Android app with the same dark green and red menu style. It shows the credits and has an **INJECT** button. That button runs:
+`FexzdInject.apk` is an Android app with the same dark green and red menu style. It shows the credits, a **Website** button that opens `https://notfexz.github.io/fexzdclient/`, and an **INJECT** button. That button runs:
 
 ```sh
 su -c "sh '/storage/emulated/0/Download/FexzdClient/run-android.sh'"
