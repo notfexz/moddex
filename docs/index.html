@@ -20,8 +20,52 @@
     --white: #ffffff;
     --muted: #a8d8b4;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; cursor: none !important; }
   html { scroll-behavior: smooth; }
+
+  #cursor-trail {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  #custom-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border: 2px solid var(--green-bright);
+    border-radius: 50%;
+    background: rgba(2, 20, 8, 0.25);
+    box-shadow: 0 0 12px rgba(89, 217, 122, 0.85), 0 0 22px rgba(255, 51, 65, 0.35);
+    pointer-events: none;
+    z-index: 10000;
+    opacity: 0;
+    will-change: transform;
+  }
+  #custom-cursor::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--red-hot);
+    box-shadow: 0 0 8px var(--red-hot);
+  }
+  #custom-cursor.active {
+    border-color: var(--red-hot);
+    box-shadow: 0 0 14px rgba(255, 51, 65, 0.9), 0 0 24px rgba(89, 217, 122, 0.45);
+  }
+  @media (pointer: coarse) {
+    #custom-cursor, #cursor-trail { display: none; }
+  }
   body {
     margin: 0;
     background: var(--bg);
@@ -378,6 +422,8 @@
 </head>
 <body>
 <div class="bg-glow"></div>
+<canvas id="cursor-trail" aria-hidden="true"></canvas>
+<div id="custom-cursor" aria-hidden="true"></div>
 
 <header>
   <a class="brand" href="#top"><span class="brand-mark"></span>FexzdClient</a>
@@ -436,6 +482,11 @@
         <span class="tag">ITEMS</span>
         <h3>Spawn Items Page</h3>
         <p>Cycle through items and spawn any selected item in your right hand.</p>
+      </div>
+      <div class="card">
+        <span class="tag">PLAYFAB</span>
+        <h3>PlayFab Bots</h3>
+        <p>Open the PlayFab page to create up to 3 bots that fly around you. Remove them one by one or all at once.</p>
       </div>
       <div class="card">
         <span class="tag">LOBBY</span>
@@ -651,6 +702,82 @@
     try { document.execCommand("copy"); } catch (e) {}
     document.body.removeChild(ta);
   }
+</script>
+<script>
+  (function () {
+    var canvas = document.getElementById("cursor-trail");
+    var cursor = document.getElementById("custom-cursor");
+    if (!canvas || !cursor) return;
+    var ctx = canvas.getContext("2d");
+    var trail = [];
+    var last = { x: -100, y: -100 };
+    var target = { x: -100, y: -100 };
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var colors = ["89, 217, 122", "255, 51, 65", "141, 255, 159"];
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    function addPoint(x, y) {
+      trail.push({ x: x, y: y, life: 1, color: colors[trail.length % colors.length] });
+      if (trail.length > 46) trail.shift();
+    }
+
+    window.addEventListener("mousemove", function (e) {
+      target.x = e.clientX;
+      target.y = e.clientY;
+      cursor.style.opacity = "1";
+      var dx = e.clientX - last.x;
+      var dy = e.clientY - last.y;
+      var steps = Math.min(8, Math.max(1, Math.floor(Math.sqrt(dx * dx + dy * dy) / 5)));
+      for (var i = 1; i <= steps; i++) {
+        addPoint(last.x + (dx * i) / steps, last.y + (dy * i) / steps);
+      }
+      last.x = e.clientX;
+      last.y = e.clientY;
+    });
+    document.addEventListener("mouseleave", function () {
+      cursor.style.opacity = "0";
+    });
+    document.addEventListener("mouseenter", function () {
+      cursor.style.opacity = "1";
+    });
+    window.addEventListener("mousedown", function () {
+      cursor.classList.add("active");
+    });
+    window.addEventListener("mouseup", function () {
+      cursor.classList.remove("active");
+    });
+
+    function frame() {
+      cursor.style.transform = "translate3d(" + target.x + "px, " + target.y + "px, 0)";
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (var i = trail.length - 1; i >= 0; i--) {
+        var p = trail[i];
+        p.life -= 0.045;
+        if (p.life <= 0) {
+          trail.splice(i, 1);
+          continue;
+        }
+        var r = 1.5 + 5.5 * p.life;
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(" + p.color + "," + (0.55 * p.life) + ")";
+        ctx.shadowColor = "rgba(" + p.color + "," + (0.85 * p.life) + ")";
+        ctx.shadowBlur = 12 * p.life;
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
 </script>
 </body>
 </html>

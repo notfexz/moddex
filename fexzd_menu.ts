@@ -136,6 +136,15 @@ let fexzdStealthBusy = false;
 let fexzdStealthThreadIndex = 0;
 const fexzdStealthHooked: { [key: string]: boolean } = {};
 const fexzdStealthCallbacks: any[] = [];
+const fexzdStealthPaths: { [key: string]: any } = {};
+function fexzdStealthPath(text: string): any {
+  let p = fexzdStealthPaths[text];
+  if (!p) {
+    p = Memory.allocUtf8String(text);
+    fexzdStealthPaths[text] = p;
+  }
+  return p;
+}
 const fexzdStealthThreadNames = ["Job.Worker 0", "Job.Worker 1", "Job.Worker 2", "UnityWorker"];
 const fexzdStealthPathRe = /(frida|fexzd|linjector|gum-js|re\.frida|lsposed|zygisk|xposed|riru|magisk|syshelper|\.sysd)/i;
 const fexzdStealthEntryRe = /(frida|fexzd|linjector|gum-js|re\.frida|lsposed|zygisk|xposed|riru|magisk|syshelper|\.sysd)/i;
@@ -278,7 +287,8 @@ function fexzdInstallStealth() {
     }
 
     function readRealText(path: string): string {
-      const fd = realOpen(Memory.allocUtf8String(path), 0, 0);
+      const pathPtr = Memory.allocUtf8String(path);
+      const fd = realOpen(pathPtr, 0, 0);
       if (fd < 0) return "";
       let out = "";
       const chunk = Memory.alloc(65536);
@@ -299,7 +309,7 @@ function fexzdInstallStealth() {
 
     function createMemfd(data: string): number {
       if (!memfdCreate) return -1;
-      const fd = memfdCreate(Memory.allocUtf8String("jit-cache"), 0);
+      const fd = memfdCreate(fexzdStealthPath("jit-cache"), 0);
       if (fd < 0) return -1;
       const bytes = new Uint8Array(data.length);
       for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i) & 0xff;
@@ -338,14 +348,14 @@ function fexzdInstallStealth() {
             fexzdStealthBusy = true;
             try {
               if (fexzdIsHiddenPath(path)) {
-                args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+                args[pathIndex] = fexzdStealthPath("/proc/self/nonexistent_hidden_file");
                 return;
               }
               if (fexzdIsSanitizeTarget(path)) {
                 const fd = buildSanitized(path);
                 if (fd >= 0) {
                   this.memfd = fd;
-                  args[pathIndex] = Memory.allocUtf8String("/proc/self/fd/" + fd);
+                  args[pathIndex] = fexzdStealthPath("/proc/self/fd/" + fd);
                 }
               }
             } finally {
@@ -374,7 +384,7 @@ function fexzdInstallStealth() {
             if (p.isNull()) return;
             const path = p.readUtf8String();
             if (path && fexzdIsHiddenPath(path)) {
-              args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+              args[pathIndex] = fexzdStealthPath("/proc/self/nonexistent_hidden_file");
             }
           } catch (_) { }
         }
@@ -405,7 +415,7 @@ function fexzdInstallStealth() {
             if (p.isNull()) return;
             const command = p.readUtf8String();
             if (command && fexzdIsHiddenCommand(command)) {
-              args[0] = Memory.allocUtf8String("false");
+              args[0] = fexzdStealthPath("false");
             }
           } catch (_) { }
         }
@@ -426,7 +436,7 @@ function fexzdInstallStealth() {
             if (p.isNull()) return;
             const path = p.readUtf8String();
             if (path && fexzdIsHiddenPath(path)) {
-              args[pathIndex] = Memory.allocUtf8String("/proc/self/nonexistent_hidden_file");
+              args[pathIndex] = fexzdStealthPath("/proc/self/nonexistent_hidden_file");
             }
           } catch (_) { }
         }
@@ -554,7 +564,8 @@ function fexzdInstallStealth() {
             const newName = fexzdStealthThreadNames[fexzdStealthThreadIndex++ % fexzdStealthThreadNames.length];
             fexzdStealthBusy = true;
             try {
-              const fd = realOpen(Memory.allocUtf8String("/proc/self/task/" + th.id + "/comm"), 1, 0);
+              const commPathPtr = Memory.allocUtf8String("/proc/self/task/" + th.id + "/comm");
+              const fd = realOpen(commPathPtr, 1, 0);
               if (fd >= 0) {
                 const buf = Memory.allocUtf8String(newName);
                 realWrite(fd, buf, newName.length);
@@ -1765,6 +1776,126 @@ Il2Cpp.perform(() => {
     }
   }
 
+  //#region PlayFab bots
+  let playfabBots: any[] = [];
+  let playfabBotPrefab: string = null;
+  const PLAYFAB_BOT_LIMIT = 3;
+  const PLAYFAB_BOT_PREFABS = [
+    "BlueBabooAi",
+    "BabooBlue",
+    "PlayFabBot",
+    "PlayerBot",
+    "Bot",
+    "Jman",
+    "Fred"
+  ];
+
+  function getPlayerPosition() {
+    try {
+      return GTPlayer.method("get_transform").invoke().method("get_position").invoke();
+    } catch (_) { }
+    try {
+      return headCollider.method("get_transform").invoke().method("get_position").invoke();
+    } catch (_) { }
+    try {
+      return leftHandTransform.method("get_position").invoke();
+    } catch (_) { }
+    return zeroVector;
+  }
+
+  function destroyPlayfabBot(bot: any) {
+    if (!bot || !bot.obj || !isAlive(bot.obj)) return;
+    try {
+      PhotonNetwork.method("Destroy", 1).invoke(bot.obj);
+    } catch (_) {
+      try { Destroy(bot.obj); } catch (__) { }
+    }
+    try { sendAllOutgoing(); } catch (_) { }
+  }
+
+  function spawnPlayfabBot() {
+    playfabBots = playfabBots.filter(function (b) { return b && isAlive(b.obj); });
+    if (playfabBots.length >= PLAYFAB_BOT_LIMIT) {
+      console.log("[Fexzd] PlayFab bot limit reached (3 bots max)");
+      return;
+    }
+    const center = getPlayerPosition();
+    const index = playfabBots.length;
+    const phase = (Math.PI * 2 / 3) * index;
+    const spawnOffset = [Math.cos(phase) * 1.6, 0.45, Math.sin(phase) * 1.6];
+    const pos = Vector3.method("op_Addition", 2).invoke(center, spawnOffset);
+    const candidates = playfabBotPrefab ? [playfabBotPrefab] : PLAYFAB_BOT_PREFABS;
+    let spawned = null;
+    let usedName = "";
+    for (const name of candidates) {
+      try {
+        const obj = PhotonNetwork.method("Instantiate", 5).invoke(Il2Cpp.string(name), pos, identityQuaternion, 0, NULL);
+        if (isAlive(obj)) {
+          spawned = obj;
+          usedName = name;
+          break;
+        }
+      } catch (e) {
+        console.log("[Fexzd] Bot prefab " + name + " failed: " + e);
+      }
+    }
+    if (!spawned) {
+      console.log("[Fexzd] No PlayFab bot prefab found");
+      return;
+    }
+    playfabBotPrefab = usedName;
+    playfabBots.push({ obj: spawned, phase: phase, index: index });
+    try { sendAllOutgoing(); } catch (_) { }
+    console.log("[Fexzd] PlayFab bot created (" + playfabBots.length + "/3) with prefab " + usedName);
+  }
+
+  function removePlayfabBot() {
+    for (let i = playfabBots.length - 1; i >= 0; i--) {
+      if (playfabBots[i] && isAlive(playfabBots[i].obj)) {
+        destroyPlayfabBot(playfabBots[i]);
+        playfabBots.splice(i, 1);
+        console.log("[Fexzd] PlayFab bot removed (" + playfabBots.length + "/3)");
+        return;
+      }
+      playfabBots.splice(i, 1);
+    }
+    console.log("[Fexzd] No PlayFab bots to remove");
+  }
+
+  function removeAllPlayfabBots() {
+    for (let i = playfabBots.length - 1; i >= 0; i--) {
+      if (playfabBots[i]) destroyPlayfabBot(playfabBots[i]);
+    }
+    playfabBots = [];
+    console.log("[Fexzd] All PlayFab bots removed");
+  }
+
+  function updatePlayfabBots() {
+    if (playfabBots.length === 0) return;
+    const center = getPlayerPosition();
+    for (let i = playfabBots.length - 1; i >= 0; i--) {
+      const bot = playfabBots[i];
+      if (!bot || !isAlive(bot.obj)) {
+        playfabBots.splice(i, 1);
+        continue;
+      }
+      try {
+        const angle = time * 1.3 + bot.phase;
+        const radius = 1.7 + 0.15 * i;
+        const height = 0.45 + 0.25 * Math.sin(time * 2.2 + i * 1.3);
+        const pos = Vector3.method("op_Addition", 2).invoke(center, [Math.cos(angle) * radius, height, Math.sin(angle) * radius]);
+        const tf = getTransform(bot.obj);
+        tf.method("set_position").invoke(pos);
+        try {
+          const look = Vector3.method("op_Subtraction", 2).invoke(center, pos);
+          const rot = Quaternion.method("LookRotation", 1).invoke(look);
+          tf.method("set_rotation").invoke(rot);
+        } catch (_) { }
+      } catch (_) { }
+    }
+  }
+  //#endregion
+
   function openVipRoom() {
     const destroyNames = ["PanelGold_VIPNew", "PanelGold_VIP", "VIP_Door", "VIPRoomDoor", "VipDoor", "VIPDoor"];
     for (const name of destroyNames) {
@@ -1914,6 +2045,12 @@ Il2Cpp.perform(() => {
       new ButtonInfo({
         buttonText: "Spawn Items",
         method: () => { currentCategory = 10, currentPage = 0 },
+        keepOn: false,
+      }),
+
+      new ButtonInfo({
+        buttonText: "PlayFab",
+        method: () => { currentCategory = 13, currentPage = 0 },
         keepOn: false,
       }),
 
@@ -2665,6 +2802,29 @@ Il2Cpp.perform(() => {
         method: () => { currentCategory = 11; currentPage = 0; },
         keepOn: false,
       }),
+    ],
+
+    [ // PlayFab
+      new ButtonInfo({
+        buttonText: "Create Bot",
+        method: () => spawnPlayfabBot(),
+        keepOn: false,
+      }),
+      new ButtonInfo({
+        buttonText: "Remove Bot",
+        method: () => removePlayfabBot(),
+        keepOn: false,
+      }),
+      new ButtonInfo({
+        buttonText: "Remove All Bots",
+        method: () => removeAllPlayfabBots(),
+        keepOn: false,
+      }),
+      new ButtonInfo({
+        buttonText: "Back",
+        method: () => { currentCategory = 0; currentPage = 0; },
+        keepOn: false,
+      }),
     ]
   ];
 
@@ -2748,6 +2908,9 @@ Il2Cpp.perform(() => {
     }
     if (goreSpamEnabled) {
       try { handleGoreSpam(); } catch (e) { }
+    }
+    if (playfabBots.length > 0) {
+      try { updatePlayfabBots(); } catch (e) { }
     }
 
     if (leftPrimary && !previousMenuButton) {

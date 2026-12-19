@@ -28,6 +28,10 @@ grep -q 'Kick All' android/agent.js
 grep -q 'Kill All' android/agent.js
 grep -q 'Anti Monster' android/agent.js
 grep -q 'Anticheat Bypass' android/agent.js
+grep -q 'PlayFab' android/agent.js
+grep -q 'Create Bot' android/agent.js
+grep -q 'PLAYFAB_BOT_LIMIT = 3' android/agent.js
+grep -q 'PlayFab bot created' android/agent.js
 grep -q 'fexzdInstallStealth' android/agent.js
 grep -q 'Stealth hooks installed' android/agent.js
 grep -q 'Anticheat check methods patched' android/agent.js

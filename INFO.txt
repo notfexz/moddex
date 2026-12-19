@@ -29,7 +29,8 @@ FEATURES
 --------
 - OP page: Fly, Platforms [G], No Clip, Crash All, Crash Gun, Gore Spam,
   Kill Gun, Kill All, Kick All, Anti Monster, Anticheat Bypass (also
-  patches game anticheat check methods),
+  patches game anticheat check methods), PlayFab page: create up to 3
+  PlayFab bots that fly around you, and remove them,
   Infinite Gold, VIP Room, Set Master, Destroy All, Lag All.
 - Misc page: Staff Room, Buy All Shop Items, Add Coins, and other mods.
 - Spawn Items page: Next Item, Prev Item, and Spawn. Spawns the selected

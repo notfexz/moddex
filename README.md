@@ -12,6 +12,7 @@ Press the left **X** button to open and close the menu. The menu pointer is your
 - **Misc page:** Staff Room, Buy All Shop Items, Add Coins, and other mods.
 - **Spawn Items page:** Next Item, Prev Item, and Spawn. It spawns the selected item in your right hand.
 - **Prefabs page:** Spawn a known item or weapon prefab in your right hand.
+- **PlayFab page:** Create Bot spawns up to 3 PlayFab bots that fly in an orbit around you. Remove Bot removes the last bot, and Remove All Bots removes every bot.
 - **Info page:** Shows the menu version and that it is based on the Stripes BWAH menu. It has buttons for the website (`https://notfexz.github.io/fexzdclient/`), Freebuff, the owner page, GitHub, and stripes.lol.
 
 Crash Gun, Kill Gun, and Gore Spam fire while you hold the right trigger. Gore Spam summons dead baboon ragdolls at your aim point. Anti Monster, Anticheat Bypass, and Infinite Gold are toggles.
