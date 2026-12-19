@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Moddex Docs — every menu, feature and technical detail</title>
+<meta name="description" content="Full technical documentation for The Moddex: Scary Baboon, Bwah, and Tactical Tag CLI menus, launcher, stealth hooks, IL2CPP runtime discovery, features, replay format, and replay editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap">
+<style>
+  :root {
+    --bg: #070909;
+    --fg: #e9e9e4;
+    --accent: #ff6a1c;
+    --dim: color-mix(in srgb, var(--fg) 50%, var(--bg));
+    --faint: color-mix(in srgb, var(--fg) 15%, var(--bg));
+    --soft: color-mix(in srgb, var(--fg) 78%, var(--bg));
+    --mono: "JetBrains Mono", Consolas, "Cascadia Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 14px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--accent); color: var(--bg); }
+  code, pre { font-family: var(--mono); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 12px 22px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent); border-bottom: 1px solid var(--faint);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 12px; }
+  .topnav .me { font-weight: 700; font-size: 14px; color: var(--fg); }
+  .topnav .me span { color: var(--accent); }
+  .topnav a { color: var(--dim); transition: color .2s; }
+  .topnav a:hover { color: var(--fg); }
+  .topnav .right { margin-left: auto; display: flex; gap: 14px; }
+
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; padding-top: 52px; }
+  aside.toc { position: sticky; top: 52px; align-self: start; height: calc(100vh - 52px); overflow-y: auto; padding: 24px 16px 40px 24px;
+    border-right: 1px solid var(--faint); font-size: 12px; }
+  aside.toc .label { color: var(--dim); margin-bottom: 10px; }
+  aside.toc .label::before { content: "// "; color: var(--accent); }
+  aside.toc a { display: block; padding: 3px 0; color: var(--dim); }
+  aside.toc a:hover { color: var(--fg); }
+  aside.toc a.sub { padding-left: 12px; color: var(--faint); }
+  aside.toc a.sub:hover { color: var(--dim); }
+  main { padding: 32px 34px 100px; min-width: 0; }
+
+  h1 { font-size: clamp(26px, 4vw, 42px); letter-spacing: -.03em; line-height: 1.12; margin-bottom: 12px; }
+  h1 span { color: var(--accent); }
+  .lede { color: var(--soft); max-width: 76ch; margin-bottom: 10px; }
+  h2 { font-size: clamp(19px, 2.4vw, 27px); letter-spacing: -.02em; margin: 54px 0 12px; padding-top: 12px; border-top: 1px solid var(--faint); }
+  h2 .num { color: var(--accent); font-weight: 400; margin-right: 8px; }
+  h3 { font-size: 16px; margin: 26px 0 8px; letter-spacing: -.01em; }
+  h4 { font-size: 14px; margin: 18px 0 6px; color: var(--soft); }
+  p { color: var(--soft); margin: 8px 0; max-width: 86ch; }
+  p code, li code, td code { color: var(--fg); background: color-mix(in srgb, var(--fg) 7%, var(--bg)); padding: 1px 5px; border: 1px solid var(--faint); font-size: .92em; }
+  ul, ol { margin: 8px 0 8px 22px; color: var(--soft); }
+  li { margin: 4px 0; }
+  strong { color: var(--fg); }
+  .label { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
+  .label::before { content: "// "; color: var(--accent); }
+  .tag { color: var(--dim); font-size: 12px; margin-bottom: 18px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 22px; font-size: 11px; color: var(--dim); }
+  .badges span::before { content: "["; color: var(--accent); }
+  .badges span::after { content: "]"; color: var(--accent); }
+
+  pre.block { background: #0b0e0e; border: 1px solid var(--faint); border-left: 2px solid var(--accent); padding: 12px 14px; margin: 10px 0 14px; overflow-x: auto; font-size: 12px; color: var(--soft); white-space: pre; }
+  .cmd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--faint); background: color-mix(in srgb, var(--fg) 3%, var(--bg)); overflow-x: auto; }
+  .cmd code { font-size: 12px; white-space: nowrap; background: none; border: 0; padding: 0; }
+  .copy { flex: 0 0 auto; border: 1px solid var(--faint); padding: 3px 8px; font-size: 11px; color: var(--dim); transition: color .2s, border-color .2s; }
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 12.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--faint); }
+  th { color: var(--accent); font-weight: 400; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--faint)); }
+  td { color: var(--soft); }
+  tbody tr:hover td { background: color-mix(in srgb, var(--fg) 3%, var(--bg)); }
+
+  .note, .warnbox { border: 1px solid var(--faint); padding: 12px 16px; margin: 14px 0; font-size: 13px; color: var(--soft); }
+  .note { border-left: 2px solid var(--accent); }
+  .warnbox { border-color: color-mix(in srgb, var(--accent) 50%, var(--faint)); }
+  .warnbox b, .note b { color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
+  .card { border: 1px solid var(--faint); padding: 13px 15px; transition: border-color .25s; }
+  .card:hover { border-color: var(--accent); }
+  .card h3 { margin-top: 0; font-size: 14px; }
+  .card p { font-size: 12px; margin: 4px 0 0; }
+
+  .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--faint); color: var(--dim); font-size: 12px; }
+  .foot a:hover { color: var(--fg); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--faint); padding: 16px 18px; }
+    aside.toc a { display: inline-block; margin-right: 12px; }
+    aside.toc a.sub { padding-left: 0; }
+    main { padding: 22px 18px 70px; }
+    .topnav .right { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topnav">
+  <a class="me" href="../">The <span>Moddex</span> <span style="color:var(--dim);font-weight:400;">/ docs</span></a>
+  <a href="../">Main site</a>
+  <a href="../replay/">Replay Editor</a>
+  <span class="right">
+    <a href="https://github.com/notfexz/moddex" target="_blank" rel="noopener">GitHub ↗</a>
+    <a href="https://freebuff.com" target="_blank" rel="noopener">Freebuff ↗</a>
+  </span>
+</header>
+
+<div class="layout">
+<aside class="toc">
+  <div class="label">contents</div>
+  <a href="#overview">01 / Overview</a>
+  <a href="#packages">02 / Packages &amp; files</a>
+  <a href="#install">03 / Install &amp; launch</a>
+  <a href="#launcher-tech">04 / Launcher internals</a>
+  <a href="#injection">05 / Injection pipeline</a>
+  <a href="#stealth">06 / Stealth system</a>
+  <a href="#il2cpp">07 / IL2CPP bridge &amp; discovery</a>
+  <a href="#ui">08 / Menu UI &amp; input</a>
+  <a href="#scary">09 / Scary Baboon features</a>
+  <a href="#bwah">10 / Bwah features</a>
+  <a href="#tactical">11 / Tactical Tag features</a>
+  <a href="#replay-format">12 / .moddexreplay format</a>
+  <a href="#replay-editor">13 / Replay Editor</a>
+  <a href="#site">14 / Website &amp; music</a>
+  <a href="#troubleshooting">15 / Troubleshooting</a>
+  <a href="#build">16 / Build from source</a>
+  <a href="#limits">17 / Limits &amp; FAQ</a>
+</aside>
+
+<main>
+  <div class="label">The Moddex / full documentation</div>
+  <h1>The <span>Moddex</span> docs</h1>
+  <p class="lede">Every menu, page, button, file, script, hook, and data format explained — from the user controls up to the Frida internals, IL2CPP runtime class discovery, stealth hooks, and the browser replay format.</p>
+  <div class="badges">
+    <span>rooted android / meta quest</span>
+    <span>arm64</span>
+    <span>frida 17.18.0</span>
+    <span>version 1.0.0</span>
+    <span>last rebuilt: dec 2026</span>
+  </div>
+
+  <h2 id="overview"><span class="num">01</span>Overview</h2>
+  <p><strong>The Moddex</strong> is a set of rooted Android / Meta Quest mod menus for three Gorilla Tag style VR games: <strong>Scary Baboon</strong>, <strong>Bwah</strong>, and <strong>Tactical Tag</strong> (<code>com.tacticalV28</code>). Each game has its own independent package, launcher, and built Frida agent.</p>
+  <p>There is no PC app, no ADB step, no Python client, and no running <code>frida-server</code>. Each package ships the official Frida Android ARM64 injector binary (<code>frida-inject</code>) and a combined JavaScript agent (<code>agent.js</code>). A shell script finds the running Unity game process, copies the injector and agent to a hidden folder under <code>/data/local/tmp</code>, and injects the agent.</p>
+  <p>Menus are built at runtime with Unity UI objects (Canvas, Text, BoxCollider, CanvasScaler, GraphicRaycaster) and are attached to the left controller. The menu background is dark green, buttons are red, the pointer is the right hand, and the left controller <strong>X</strong> button toggles the menu. A short intro animation plays on the first open of each session.</p>
+  <div class="note"><b>Accuracy note:</b> The Scary Baboon and Bwah menus use fixed class and prefab names. The Tactical Tag menu was written without access to its APK, so it discovers classes, fields, and methods at runtime by name and heuristic. Tactical Tag features and the launcher are not verified in the game on a device; check the log file if a feature does nothing.</div>
+
+  <h2 id="packages"><span class="num">02</span>Packages &amp; files</h2>
+  <table>
+    <thead><tr><th>Game</th><th>Zip</th><th>Extracts to</th><th>Menu title</th><th>Launcher match</th></tr></thead>
+    <tbody>
+      <tr><td>Scary Baboon</td><td><code>Moddex.zip</code></td><td><code>Moddex/</code></td><td>Moddex Scary Baboon CLI</td><td><code>scary.?baboon</code> + <code>libil2cpp.so</code></td></tr>
+      <tr><td>Bwah</td><td><code>ModdexBwah.zip</code></td><td><code>ModdexBwah/</code></td><td>Moddex Bwah CLI</td><td><code>bwah</code> + <code>libil2cpp.so</code></td></tr>
+      <tr><td>Tactical Tag</td><td><code>ModdexTactical.zip</code></td><td><code>ModdexTactical/</code></td><td>Moddex Tactical Tag CLI</td><td>exact <code>com.tacticalV28</code> first, then <code>com.tacticalV28|tactical</code></td></tr>
+    </tbody>
+  </table>
+  <p>Every package has the same layout:</p>
+  <table>
+    <thead><tr><th>Path</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>run-android.sh</code></td><td>Wrapper that runs <code>android/run-on-device.sh</code> with the same arguments.</td></tr>
+      <tr><td><code>android/run-on-device.sh</code></td><td>On-device launcher. Finds the game PID, verifies the Frida binary hash, copies files to <code>/data/local/tmp/.syshelper</code>, and injects.</td></tr>
+      <tr><td><code>android/agent.js</code></td><td>Built agent: <code>frida-il2cpp-bridge.js</code> plus the compiled menu source, in one file.</td></tr>
+      <tr><td><code>android/vendor/frida-inject</code></td><td>Official Frida 17.18.0 Android ARM64 injector (<code>frida-inject</code>), ELF aarch64.</td></tr>
+      <tr><td><code>android/vendor/frida-inject.sha256</code></td><td>SHA-256 hash checked by the launcher before every run.</td></tr>
+      <tr><td><code>moddex_menu.ts</code></td><td>Editable menu source (TypeScript/JavaScript, compiled with esbuild).</td></tr>
+      <tr><td><code>frida-il2cpp-bridge.js</code></td><td>The IL2CPP bridge library (prepended to the built agent).</td></tr>
+      <tr><td><code>scripts/build-agent.sh</code></td><td>Runs esbuild on the menu source and concatenates bridge + menu into <code>android/agent.js</code>.</td></tr>
+      <tr><td><code>scripts/check.sh</code></td><td>Syntax checks, hash check, and marker checks for required features.</td></tr>
+      <tr><td><code>run.bat</code></td><td>Optional PC launcher that spawns the game with Frida USB (<code>frida -U -f ... -l android\agent.js</code>).</td></tr>
+      <tr><td><code>README.md</code>, <code>INFO.txt</code></td><td>Quick-start notes and command reference.</td></tr>
+      <tr><td><code>THIRD_PARTY_NOTICES.md</code></td><td>Frida licence notice (wxWindows Library Licence 3.1).</td></tr>
+    </tbody>
+  </table>
+  <p>The injector APK was removed. There is no separate Android app to install.</p>
+
+  <h2 id="install"><span class="num">03</span>Install &amp; launch</h2>
+  <h3>Requirements</h3>
+  <ul>
+    <li>Rooted ARM64 Android device or Meta Quest headset (Magisk or equivalent root).</li>
+    <li>Termux (or any root shell) with <code>su</code>, <code>unzip</code>, <code>grep</code>, <code>tr</code>, <code>sha256sum</code>, and standard toybox tools.</li>
+    <li>The game installed and already running and loaded before injection.</li>
+  </ul>
+  <h3>Extract</h3>
+  <div class="cmd"><code>unzip -o /storage/emulated/0/Download/ModdexTactical.zip -d /storage/emulated/0/Download/</code><button class="copy" type="button" data-copy="unzip -o /storage/emulated/0/Download/ModdexTactical.zip -d /storage/emulated/0/Download/">Copy</button></div>
+  <p>Do the same for <code>Moddex.zip</code> (Scary Baboon) or <code>ModdexBwah.zip</code> (Bwah). Each zip has one top-level folder, so extraction creates <code>Moddex</code>, <code>ModdexBwah</code>, or <code>ModdexTactical</code>.</p>
+  <h3>Launch</h3>
+  <div class="cmd"><code>su -c "sh '/storage/emulated/0/Download/Moddex/run-android.sh'"</code><button class="copy" type="button" data-copy="su -c &quot;sh '/storage/emulated/0/Download/Moddex/run-android.sh'&quot;">Copy</button></div>
+  <div class="cmd"><code>su -c "sh '/storage/emulated/0/Download/ModdexBwah/run-android.sh'"</code><button class="copy" type="button" data-copy="su -c &quot;sh '/storage/emulated/0/Download/ModdexBwah/run-android.sh'&quot;">Copy</button></div>
+  <div class="cmd"><code>su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh'"</code><button class="copy" type="button" data-copy="su -c &quot;sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh'&quot;">Copy</button></div>
+  <h4>Launcher options</h4>
+  <table>
+    <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td><code>--target PACKAGE</code></td><td>Use an exact package or process name (for Tactical Tag the launcher scans <code>/proc</code> for the exact string first, then falls back to <code>pidof</code>).</td></tr>
+      <tr><td><code>--pid NUMBER</code></td><td>Inject directly into a specific PID.</td></tr>
+      <tr><td><code>--foreground</code></td><td>Attach and keep printing Frida logs in the terminal until Ctrl-C. Use this to debug.</td></tr>
+      <tr><td><code>--force</code></td><td>Skip the duplicate-injection guard (<code>.pid</code> file) without restarting the game.</td></tr>
+      <tr><td><code>--runtime qjs|v8</code></td><td>Pick the Frida JavaScript runtime. Default is <code>qjs</code> (QuickJS).</td></tr>
+    </tbody>
+  </table>
+  <p>After a successful quiet injection, the launcher prints the PID, the Frida version, a success line, and (for Tactical Tag) the log file path. For Tactical Tag, the log file is <code>/storage/emulated/0/Download/ModdexTactical.log</code>.</p>
+
+  <h2 id="launcher-tech"><span class="num">04</span>Launcher internals</h2>
+  <p>Everything in <code>android/run-on-device.sh</code> runs as root. Flow:</p>
+  <ol>
+    <li><strong>Parse options</strong> and check the user is UID 0. Refuse non-root.</li>
+    <li><strong>ABI check</strong>: reads <code>getprop ro.product.cpu.abi</code> and accepts only <code>arm64-v8a</code>, <code>aarch64</code>, or empty.</li>
+    <li><strong>Completeness</strong>: checks <code>vendor/frida-inject</code> and <code>agent.js</code> exist.</li>
+    <li><strong>Integrity</strong>: if <code>sha256sum</code> exists, hashes <code>vendor/frida-inject</code> and compares it with <code>vendor/frida-inject.sha256</code>. The expected SHA-256 is <code>d8ce6fe18db97594d1c7a43be4f8fb405fc76f6a01470df34504bca6461328d0</code>.</li>
+    <li><strong>Process scan</strong>: reads <code>/proc/[0-9]*/cmdline</code> (NUL bytes converted to spaces) and <code>/proc/[0-9]*/comm</code>. It skips lines containing <code>frida-inject</code>, <code>frida-server</code>, <code>run-on-device.sh</code>, <code>run-android.sh</code>, or <code>.sysd</code>. It checks <code>/proc/PID/maps</code> for <code>libil2cpp.so</code> with <code>has_il2cpp()</code>.</li>
+    <li><strong>Candidate passes (Tactical Tag)</strong>: exact package name (cmdline or comm) → exact package with il2cpp → pattern with il2cpp → pattern alone → the only il2cpp process. The first pass that yields exactly one PID wins. If none is unique, the script prints matching processes and all il2cpp processes, then exits with a hint to use <code>--pid</code> or <code>--target</code>.</li>
+    <li><strong>Duplicate guard</strong>: reads <code>/data/local/tmp/.syshelper/.pid</code>. If it equals the current PID and <code>--force</code> is not set, it refuses to inject twice. Restart the game to get a new PID.</li>
+    <li><strong>Staging</strong>: creates <code>/data/local/tmp/.syshelper</code>; copies the injector to <code>.sysd</code> and the agent to <code>.sysd.js</code>; sets modes <code>700</code> and <code>600</code>; runs <code>restorecon</code> if available so SELinux labels are valid. Removes the visible <code>/data/local/tmp/moddexclient</code> folder if present.</li>
+    <li><strong>Injection</strong>: runs <code>.sysd -p PID -s .sysd.js -R qjs -e</code>. <code>-e</code> means eternalize the session so the agent stays attached after the injector exits. On success the PID is saved to <code>.pid</code>. On failure it prints the exit code and suggests <code>--foreground</code>.</li>
+  </ol>
+  <p>Scary Baboon and Bwah use the simpler two-pass scan (pattern + il2cpp, then the only il2cpp process).</p>
+
+  <h2 id="injection"><span class="num">05</span>Injection pipeline</h2>
+  <p>The agent file is the bridge library followed by the menu script, run inside the game process by Frida:</p>
+  <pre class="block">// android/agent.js structure
+[frida-il2cpp-bridge.js]      // Il2Cpp bridge, exports, API wrappers
+;
+[compiled moddex_menu.ts]     // stealth hooks, then Il2Cpp.perform(...)</pre>
+  <p>At script load the menu does two things in order:</p>
+  <ol>
+    <li><strong><code>moddexInstallStealth()</code></strong> runs immediately in the Frida JS thread. It hooks libc exports of the game process before any IL2CPP code runs (see section 06).</li>
+    <li><strong><code>Il2Cpp.perform(callback, "main")</code></strong> waits for <code>libil2cpp.so</code>, attaches to the IL2CPP domain, and schedules the rest of the menu on the Unity main thread. The callback scans assemblies/classes, hooks the button trigger and <code>LateUpdate</code>, and logs diagnostics.</li>
+  </ol>
+  <p>The menu code is wrapped in a <code>try/catch</code> that writes startup errors to the log file and rethrows them so they show in <code>--foreground</code> too.</p>
+  <p>On PC, <code>run.bat</code> uses Frida CLI: <code>frida -U -f com.tacticalV28 -l android\agent.js</code> (Tactical Tag) or the equivalent for the other games. On device, the shell launcher is the supported path.</p>
+
+  <h2 id="stealth"><span class="num">06</span>Stealth system</h2>
+  <p>Stealth is automatic and installs before the menu. It tries to hide Frida and Moddex traces from in-game scanners. It hooks libc functions with Frida <code>Interceptor.attach</code> and rewrites arguments or results:</p>
+  <div class="grid">
+    <div class="card"><h3>Path hiding</h3><p>Hooks <code>open</code>, <code>open64</code>, <code>openat</code>, <code>openat64</code>, <code>fopen</code>, <code>fopen64</code>, <code>access</code>, <code>faccessat</code>, <code>stat</code>, <code>lstat</code>, <code>stat64</code>, <code>lstat64</code>, <code>fstatat</code>, <code>fstatat64</code>. Paths matching <code>frida</code>, <code>moddex</code>, <code>linjector</code>, <code>gum-js</code>, <code>re.frida</code>, <code>lsposed</code>, <code>zygisk</code>, <code>xposed</code>, <code>riru</code>, <code>magisk</code>, <code>syshelper</code>, <code>.sysd</code>, or <code>/data/adb</code> are redirected to a non-existent path.</p></div>
+    <div class="card"><h3>Content sanitizing</h3><p>For <code>/proc/self/maps</code>, <code>smaps</code>, <code>smaps_rollup</code>, <code>status</code>, <code>mounts</code>, <code>mountinfo</code>, <code>environ</code>, <code>/proc/net/*</code>, and <code>build.prop</code> the real file is read, filtered, and written into an anonymous <code>memfd_create</code> file. The caller receives the clean memfd instead of the real file.</p></div>
+    <div class="card"><h3>Map filtering</h3><p>Memory map lines containing frida, gum, moddex, syshelper, linjector, re.frida, magisk, lsposed, zygisk, xposed, riru, or <code>/data/local/tmp/</code> are removed. <code>TracerPid</code> is rewritten to 0.</p></div>
+    <div class="card"><h3>Property spoofing</h3><p><code>__system_property_get</code> returns spoofed values: <code>ro.debuggable=0</code>, <code>ro.secure=1</code>, <code>ro.build.tags=release-keys</code>, <code>ro.build.type=user</code>, <code>service.adb.root=0</code>, <code>init.svc.adb=stopped</code>, locked boot state values, and <code>sys.oem_unlock_allowed=0</code>.</p></div>
+    <div class="card"><h3>Directory filtering</h3><p>Hooks <code>readdir</code> and <code>readdir64</code>. When an entry name is one of the hidden tools or paths, the entry is skipped so directory listings do not show it.</p></div>
+    <div class="card"><h3>Command / exec hiding</h3><p>Hooks <code>system</code>, <code>popen</code>, <code>execve</code>, <code>execv</code>, <code>execvp</code>, and <code>posix_spawn</code>. Commands containing <code>su</code>, <code>magisk</code>, <code>frida-server</code>, and similar tokens are replaced with <code>false</code> or a non-existent path.</p></div>
+    <div class="card"><h3>Java package hiding</h3><p>Uses the Java bridge to hook package queries and hide the Moddex injector package identifier if it appears in results.</p></div>
+    <div class="card"><h3>Thread naming</h3><p>Renames Frida threads to common Unity worker names (<code>Job.Worker 0</code>, <code>Job.Worker 1</code>, <code>Job.Worker 2</code>, <code>UnityWorker</code>) so thread-name scans do not reveal Frida.</p></div>
+  </div>
+  <p>Each hook sets an internal busy flag while running to avoid recursive hooking, and all hooks are guarded by <code>try/catch</code> so a failed hook does not stop the menu. <strong>Anticheat Bypass</strong> (a menu toggle) re-installs stealth and additionally scans game classes and replaces boolean anticheat-like methods with <code>return false</code> (section 11).</p>
+
+  <h2 id="il2cpp"><span class="num">07</span>IL2CPP bridge &amp; runtime discovery</h2>
+  <p>The menu uses <code>frida-il2cpp-bridge</code>. Key concepts:</p>
+  <ul>
+    <li><code>Il2Cpp.domain.assemblies</code> lists loaded .NET assemblies; each has <code>.image</code>, <code>.name</code>, and <code>.image.classes</code>.</li>
+    <li><code>klass.fields</code>, <code>klass.methods</code>, <code>klass.method(name, argc)</code>, <code>obj.field(name).value</code>, and <code>method.invoke(...args)</code> read and call game methods directly.</li>
+    <li><code>method.implementation = function () {...}</code> replaces a native method with JS. The menu calls the original with <code>method.invoke()</code> at the end of its hook.</li>
+  </ul>
+  <h3>Scary Baboon and Bwah (fixed classes)</h3>
+  <p>These menus load <code>Assembly-CSharp</code>, <code>UnityEngine.CoreModule</code>, <code>UnityEngine.PhysicsModule</code>, <code>UnityEngine.UIModule</code>, <code>UnityEngine.UI</code>, <code>UnityEngine.TextRenderingModule</code>, and <code>PhotonUnityNetworking</code>. They directly use known classes such as <code>GorillaLocomotion.PlayerBwah</code> / the game player class, <code>VirtualKeyboardButton</code>, <code>Photon.Pun.PhotonNetwork</code>, and find the player's <code>Rigidbody</code> by scanning fields whose type name contains <code>Rigidbody</code>.</p>
+  <h3>Tactical Tag (dynamic discovery)</h3>
+  <p>Tactical Tag has no fixed class names in the menu. On startup it builds a list of game classes from every non-system assembly (skipping <code>mscorlib</code>, <code>System</code>, <code>Mono</code>, <code>UnityEngine</code>, <code>Unity</code>, <code>Photon</code>, <code>Newtonsoft</code>, <code>Il2Cpp</code>, <code>netstandard</code>, <code>Microsoft</code>) and logs the count. Resolution steps:</p>
+  <table>
+    <thead><tr><th>Thing found</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Core Unity classes</td><td><code>findClassByName</code> tries every image for <code>UnityEngine.GameObject</code>, <code>Object</code>, <code>Component</code>, <code>Vector3</code>, <code>Quaternion</code>, <code>Time</code>, <code>Resources</code>, <code>Application</code>, <code>Renderer</code>, <code>Shader</code>, <code>RectTransform</code>, <code>Collider</code>, <code>BoxCollider</code>, <code>Rigidbody</code>, <code>Physics</code>, <code>Transform</code>, <code>Canvas</code>, <code>CanvasScaler</code>, <code>GraphicRaycaster</code>, <code>Text</code>, <code>Font</code>, <code>Camera</code>, <code>PlayerPrefs</code>.</td></tr>
+      <tr><td>Shaders</td><td><code>Shader.Find</code> tries <code>Universal Render Pipeline/Lit</code>, <code>Standard</code>, <code>Sprites/Default</code> for objects; <code>GUI/Text Shader</code> then <code>Sprites/Default</code> for text.</td></tr>
+      <tr><td>Font</td><td><code>Resources.GetBuiltinResource&lt;Font&gt;("Arial.ttf")</code>.</td></tr>
+      <tr><td>Photon</td><td>Looks for <code>Photon.Pun.PhotonNetwork</code> in game classes, then any class ending in <code>photonnetwork</code>, then all images.</td></tr>
+      <tr><td>Player class</td><td>Tries <code>GorillaLocomotion.Player</code>, <code>GorillaTagger</code>, <code>GorillaLocomotion.GTPlayer</code>, <code>GorillaLocomotion.PlayerTactical</code>, <code>PlayerController</code>, <code>VRRig</code>, <code>GorillaTaggerController</code>, <code>GorillaPlayer</code>. Accepts one only if it has hand/head/rig fields, <code>get_Instance</code>, or <code>LateUpdate</code>. Otherwise scores classes by name (<code>player|tagger|gorilla|monke|rig</code>) and fields/methods.</td></tr>
+      <tr><td>Button trigger class</td><td>Tries <code>VirtualKeyboardButton</code>, <code>GorillaPlayerTrigger</code>, <code>GorillaTrigger</code>, <code>PlayerTrigger</code>, <code>MenuButtonTrigger</code>, <code>VRButton</code>, <code>UIButton</code>, <code>ButtonTrigger</code>, <code>TriggerButton</code>; else any class whose name matches <code>button|trigger|menu|press</code> and has <code>OnTriggerEnter</code>.</td></tr>
+      <tr><td>Update hook class</td><td>The player class if it has <code>LateUpdate</code>, else named classes, else any class matching <code>player|tagger|rig|input|game</code> with <code>LateUpdate</code>.</td></tr>
+      <tr><td>Hand / head transforms</td><td>Scans fields of candidate classes (name contains <code>hand|head|rig|avatar|body</code>), converts components/transforms, then falls back to scene transforms by name (<code>left hand</code>, <code>right hand</code>, <code>head</code>, <code>Main Camera</code>, camera transform, player root).</td></tr>
+      <tr><td>Player instance</td><td>Static <code>get_Instance</code>/<code>get_InstanceSafe</code> or static <code>Instance</code> fields; else <code>Object.FindObjectsOfType</code>; else <code>Il2Cpp.gc.choose</code>.</td></tr>
+      <tr><td>Rigidbody</td><td>Scans candidate class fields whose type name contains <code>Rigidbody</code>, on instance and static, or <code>GetComponent&lt;Rigidbody&gt;</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Log lines like <code>[Moddex] Player class: found</code>, <code>Button trigger class: found</code>, <code>Update hook class: found</code>, <code>Photon network class: found</code>, and <code>Scanned game classes: N</code> show what the menu discovered.</p>
+
+  <h2 id="ui"><span class="num">08</span>Menu UI &amp; input</h2>
+  <h3>Building the menu</h3>
+  <p>The menu root is a Unity object with a dark green background object, a canvas with <code>CanvasScaler</code> and <code>GraphicRaycaster</code>, text labels, red button cubes, and trigger colliders. <code>recenterMenu()</code> places the menu at the left hand position and rotates it by -45° around X so it faces the player. The right hand holds a tiny trigger collider (<code>reference</code>) that acts as the pointer. When it enters a button collider, the button's name (prefixed with <code>@</code>) triggers the matching menu action.</p>
+  <h3>Controls</h3>
+  <table>
+    <thead><tr><th>Input</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td>Left X (PrimaryButton)</td><td>Open or close the menu.</td></tr>
+      <tr><td>Right hand pointer + trigger</td><td>Press menu buttons (right trigger fires right-hand collider into button triggers).</td></tr>
+      <tr><td>Left / right grip</td><td>Platforms hold grip; used by Platforms [G].</td></tr>
+      <tr><td>Right B (SecondaryButton)</td><td>Fly while enabled.</td></tr>
+      <tr><td>Right trigger</td><td>Fires guns when enabled; No Clip passes through walls while held.</td></tr>
+    </tbody>
+  </table>
+  <h3>Input backend (Tactical Tag)</h3>
+  <p>Controller state is read each <code>LateUpdate</code> from <code>UnityEngine.XR.InputDevices.TryGetFeatureValue_bool</code> for device IDs 1 (left) and 2 (right) and features <code>PrimaryButton</code>, <code>SecondaryButton</code>, <code>GripButton</code>, <code>TriggerButton</code>, <code>MenuButton</code>. If XR InputDevices is missing or stripped, the menu falls back to <code>OVRInput.Get</code> (masks for X/Y/A/B, grips, triggers, menu) and then legacy <code>UnityEngine.Input.GetKey</code>. The chosen backend is logged as <code>[Moddex] Input backend: ...</code>.</p>
+  <h3>Menu pages</h3>
+  <p>Main page categories: Movement, Rig, Cosmetics/Shiny etc. depend on game; the header shows the menu title plus page number, and <code>REC</code> while recording a replay. Left/right arrows change pages. <code>Home</code> returns to page 0, <code>Leave</code> leaves the Photon room. A click delay of 0.2 s avoids double presses.</p>
+
+  <h2 id="scary"><span class="num">09</span>Scary Baboon features</h2>
+  <table>
+    <thead><tr><th>Page</th><th>Buttons / toggles</th><th>Behavior</th></tr></thead>
+    <tbody>
+      <tr><td>Main</td><td>Settings, Movement, Rig, Misc, OP, Prefab, Effects, Weather, Spawn Items, PlayFab, Info</td><td>Category navigation.</td></tr>
+      <tr><td>Settings</td><td>Fly Speed+, Fly Speed-, Platform Color</td><td>Changes fly speed and platform color index.</td></tr>
+      <tr><td>Movement</td><td>Fly, Platforms [G], No Clip</td><td>Fly uses right B and the player Rigidbody; Platforms spawns platforms at grips; No Clip disables colliders while right trigger is held.</td></tr>
+      <tr><td>Rig</td><td>Giant, Tiny, Normal Size, Big Arms, Tiny Arms, Normal Arms, Invisible, Visible</td><td>Sets rig root scale (5, 0.1, 1), arm transform scale, and enables/disables renderers on the rig.</td></tr>
+      <tr><td>Misc</td><td>Staff Room, Add 1000/5000/10000/MAX Coins, J0kerModZ Name, Buy All Shop Items</td><td>Opens staff room panel/teleport behavior, adds currency via game methods, changes name, purchases shop items.</td></tr>
+      <tr><td>OP</td><td>Set Master, Fly, Platforms [G], No Clip, Destroy All, Crash All, Crash Gun, Gore Spam, Kill Gun, Kick All, Kill All, Anti Monster, Anticheat Bypass, Infinite Gold, VIP Room, Lag All</td><td>Photon master client, lobby actions, gun toggles (Crash Gun / Kill Gun / Gore Spam on right trigger), crash and kill all, kick others, Anti Monster toggle, anticheat patch, gold loop, VIP room, lag all.</td></tr>
+      <tr><td>Prefab</td><td>BoomboxItem, ArmyGrenadeItem, BaseBlock, BasePlacedBlock, BasePotionItem, BoopBatItem, CrazyPotionItemVariant, CrossBowItem, DirtySnowBallItem, GrapplingHookItem, HighJumpPotionItem Variant, InvisiblePotionItem Variant, MolotovItem, MolotovItemUltimate Variant, …</td><td>Spawns game prefabs through Photon/Unity instantiate at the right hand.</td></tr>
+      <tr><td>PlayFab</td><td>Create Bot, Remove Bot, Remove All Bots</td><td>Up to 3 bots that orbit the player.</td></tr>
+      <tr><td>Info</td><td>Website, Freebuff, Owner, GitHub, stripes.lol, Version, game name</td><td>Opens links via <code>Application.OpenURL</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Gore Spam tries prefab names such as <code>RagdollV2</code>, <code>RagdollNoForce</code>, and <code>Ragdoll</code> and summons dead baboon ragdolls at your aim point while the right trigger is held. This is a Scary Baboon-only menu; Bwah and Tactical Tag do not include Gore Spam or Anti Monster.</p>
+
+  <h2 id="bwah"><span class="num">10</span>Bwah features</h2>
+  <p>The Bwah package is independent: it has its own launcher, own agent, own Bwah class/prefab names (<code>PlayerBwah</code>, <code>Enver.GardenGame</code>, etc.), and does not load Scary Baboon classes. It ships the same dark green/red menu style and controls.</p>
+  <ul>
+    <li>Pages: Settings, Movement, Rig, Misc, OP, Prefab, Spawn Items, PlayFab, Info.</li>
+    <li>Includes Crash All, Crash Gun, Kill Gun, Kill All, Kick All, Staff Room, coin/gold mods, Fly, Platforms, No Clip, Rig scale/arm changes, invisibility, PlayFab bots.</li>
+    <li>Removed relative to Scary Baboon: <strong>Gore Spam</strong> and <strong>Anti Monster</strong>.</li>
+  </ul>
+  <p>The Bwah check script explicitly verifies that Gore Spam and Anti Monster are not present in the built agent.</p>
+
+  <h2 id="tactical"><span class="num">11</span>Tactical Tag features</h2>
+  <p>Game package: <code>com.tacticalV28</code>. No VIP features and no killing features are included.</p>
+  <h3>Movement page</h3>
+  <ul>
+    <li><strong>Fly</strong> — enabled toggle; while right B is held, the player Rigidbody velocity is set to the right hand forward direction times <code>flyspeed</code> (default 5). Without a Rigidbody it moves the player root transform by forward × speed × deltaTime.</li>
+    <li><strong>Mosa Speed</strong> — toggle. On enable it scans classes matching <code>player|locomotion|gorilla|monke|rig|tagger|controller</code> for numeric fields whose names match <code>speed|velocity|maxarmlength</code>. Positive finite values are saved and set to <code>max(old × 3, 12)</code>. On disable the old values are restored. While enabled, <code>applyMosaSpeed()</code> also boosts the player Rigidbody: if horizontal speed is between 1.2 and 16 m/s, velocity is multiplied by up to 1.12 per frame capped at 16 m/s.</li>
+    <li><strong>Pull Mod</strong> — toggle. Finds rig-like classes with <code>get_transform</code> (skipping controller/manager/data/settings/loader/builder/spawner/movement/locomotion/input/menu/test names). Each frame it moves non-local rig transforms toward the player head position minus 0.35 on Y using <code>Vector3.Lerp</code> with factor <code>clamp(deltaTime × 5, 0.05, 1)</code>. It skips the local rig (hand/head/root transforms and any transform named like <code>localplayer</code>/<code>@home</code>/<code>moddex</code>), duplicates, and targets closer than 0.55 or farther than 120 units. Logs <code>[Moddex] Pull Mod moved N rig(s)</code> at most every 4 seconds.</li>
+    <li><strong>Platforms [G]</strong> — hold grip to create a platform cube under each hand; released grip destroys it. Platform color cycles from black through white, red, green, blue, yellow, and pink.</li>
+    <li><strong>No Clip</strong> — toggles colliders off while right trigger is held and restores them on release or disable.</li>
+  </ul>
+  <h3>Rig page</h3>
+  <p>Giant (5×), Tiny (0.1×), Normal Size (1×), Big Arms (5×), Tiny Arms (0.1×), Normal Arms (1×), Invisible, Visible. Size uses <code>set_localScale</code> on the detected rig root. Arms find hand/arm transforms by name, skipping the hand transforms that hold the menu. Invisibility disables/enables renderers under the rig root.</p>
+  <h3>Cosmetics page — Give All Cosmetics</h3>
+  <p>Finds game classes matching <code>cosmetic|wardrobe|inventory|skin|unlock</code> or with cosmetic fields. Then:</p>
+  <ol>
+    <li>Calls methods whose names combine unlock/give/grant/own with cosmetic, or named <code>UnlockAll</code>/<code>GiveAll</code>/<code>GrantAll</code> (0 or 1 parameter, passing <code>true</code> for one parameter). Called on instances if any exist, otherwise statically.</li>
+    <li>Scans fields named like cosmetic/unlock/owned/purchase/inventory/wardrobe. Boolean fields with unlock/owned/purchase/available/all names are set to <code>true</code>. List/array/hashset/dictionary fields and cosmetic collections are iterated (via <code>get_Count</code>/<code>get_Item</code> or array length) and each item's unlock/own/purchase boolean fields are set to true, and zero-argument unlock methods (<code>Unlock</code>, <code>SetUnlocked</code>, <code>SetOwned</code>, <code>Own</code>, <code>Purchase</code>) are called.</li>
+    <li>Logs <code>[Moddex] Cosmetic classes found: N</code> and <code>[Moddex] Give all cosmetics applied (N changes)</code>.</li>
+  </ol>
+  <h3>Shiny Rocks page — Infinite Shiny Rocks</h3>
+  <p>At startup it collects classes with numeric fields matching <code>shiny|rock|coin|currency|balance|wallet|money|cash|gem|token</code> and one-argument methods matching add/set/give/grant + shiny/rock/currency/coin/money/cash/gem (plus <code>AddCurrency</code>, <code>AddCoins</code>, <code>AddShinyRocks</code>, <code>SetShinyRocks</code>). Functions:</p>
+  <ul>
+    <li><strong>Infinite Shiny Rocks</strong> toggle: while enabled, writes <code>999999999</code> every 750 ms (<code>applyShinyRocks(SHINY_BIG, false)</code>) to matching static and instance fields and calls matching methods.</li>
+    <li><strong>Give 1,000,000 Shiny Rocks</strong> and <strong>Give 100,000 Shiny Rocks</strong>: force-write that amount once. Also tries <code>PlayerPrefs.SetInt</code> for keys <code>ShinyRocks</code>, <code>ShinyRocksCount</code>, <code>shinyrocks</code>, <code>ShinyRocksBalance</code>, then <code>PlayerPrefs.Save</code>.</li>
+    <li>Logs <code>[Moddex] Shiny rock targets: X classes, Y methods</code> and <code>[Moddex] Shiny rocks applied: N values</code>.</li>
+  </ul>
+  <h3>PlayFab page</h3>
+  <p><strong>Create Bot</strong> spawns up to 3 bots in a circle around the player (radius ~1.6, height ~0.45) using <code>PhotonNetwork.Instantiate(prefabName, pos, rot, 0, null)</code>. Candidate prefab names: <code>PlayFabBot</code>, <code>Bot</code>, <code>BotPrefab</code>, <code>PlayerBot</code>, <code>NPC</code>, <code>NPCPrefab</code>, <code>Gorilla</code>, <code>GorillaPlayer</code>, <code>Monkey</code>, <code>TacticalTagger</code>, <code>TacticalMonke</code>, <code>NetworkPlayer</code>, <code>Player</code>. The first prefab that returns a live object is cached. If no Photon prefab works, the menu clones the local rig GameObject with <code>Object.Instantiate</code> as a local-only fallback bot. Bots orbit and bob around you each frame and rotate to face you. <strong>Remove Bot</strong> removes the last live bot; <strong>Remove All Bots</strong> removes all. Photon bots are destroyed with PhotonNetwork.Destroy and outgoing commands are sent; local clones use Object.Destroy.</p>
+  <h3>Replay page</h3>
+  <p><strong>Record Replay</strong> toggle starts/stops recording; <strong>Replay Editor</strong> opens the browser editor; <strong>Saves .moddexreplay</strong> is an info label. See sections 12 and 13.</p>
+  <h3>OP page</h3>
+  <ul>
+    <li><strong>Set Master</strong> — calls <code>PhotonNetwork.SetMasterClient(PhotonNetwork.LocalPlayer)</code>.</li>
+    <li><strong>Kick All</strong> — for each other player in <code>PhotonNetwork.PlayerListOthers</code>, calls <code>CloseConnection</code> and <code>DestroyPlayerObjects</code>, tries <code>RemovePlayer</code> on the current room, then sends outgoing commands.</li>
+    <li><strong>Anticheat Bypass</strong> — re-installs stealth and scans non-system classes whose full name matches <code>anticheat|anti_cheat|antihack|anti_hack|detector|detection|integrity|protection|exploit|moderation</code>. For boolean methods whose names match detect/cheat/mod/inject/frida/hook/tamper/integrity/root/emulator/debug/valid/check/scan/ban/block/flag/sus/hack/exploit/malicious, replaces the implementation with <code>return false</code>. Logs patched count.</li>
+  </ul>
+  <h3>Settings page</h3>
+  <p>Fly Speed+ / Fly Speed− adjust <code>flyspeed</code> by 1; Platform Color cycles platform colors.</p>
+  <h3>Info / Owner pages</h3>
+  <p>Website (<code>https://notfexz.github.io/moddex/</code>), Replay Editor (<code>https://notfexz.github.io/moddex/replay/</code>), Made with Freebuff, Owner page (GitHub, stripes.lol), Version 1.0.0, and "Made for Tactical Tag".</p>
+
+  <h2 id="replay-format"><span class="num">12</span>.moddexreplay format (camera mod)</h2>
+  <p>Recording runs in the menu's <code>LateUpdate</code> hook. It samples at <strong>20 fps</strong> (<code>REPLAY_FPS = 20</code>, interval 50 ms), up to <strong>36,000 frames</strong> (about 30 minutes). At max length recording stops and saves automatically. The header shows <code>REC</code> while active.</p>
+  <p>On stop, the menu builds a JSON payload and writes it with Java <code>java.io.File</code> / <code>java.io.FileOutputStream</code> (UTF-8) to:</p>
+  <pre class="block">/storage/emulated/0/Download/ModdexReplay/tactical-&lt;ISO timestamp&gt;.moddexreplay</pre>
+  <p>If that directory cannot be created or written, it tries <code>/sdcard/Download/ModdexReplay</code>. The saved path and duration are logged.</p>
+  <h3>JSON structure</h3>
+  <pre class="block">{
+  "format": "moddex-replay",
+  "version": 1,
+  "game": "Tactical Tag",
+  "created": "2026-12-18T21:00:00.000Z",
+  "fps": 20,
+  "duration": 12.35,
+  "frameFormat": ["t","hx","hy","hz","fx","fy","fz","lx","ly","lz","rx","ry","rz"],
+  "frames": [
+    [0.0, 0.12, 1.45, -3.2, 0.0, 0.1, 1.0, 0.32, 1.2, -2.8, 0.42, 1.22, -2.85]
+  ]
+}</pre>
+  <table>
+    <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>t</code></td><td>Seconds since recording start.</td></tr>
+      <tr><td><code>hx, hy, hz</code></td><td>Head (or player root fallback) world position sampled from the transform.</td></tr>
+      <tr><td><code>fx, fy, fz</code></td><td>Head forward vector (or <code>0,0,1</code> if unavailable).</td></tr>
+      <tr><td><code>lx, ly, lz</code></td><td>Left hand position (falls back to head pose).</td></tr>
+      <tr><td><code>rx, ry, rz</code></td><td>Right hand position (falls back to head pose).</td></tr>
+    </tbody>
+  </table>
+  <p>Frames are plain JSON numbers. The editor times playback from each frame's <code>t</code>, not only the index, so uneven samples still play correctly.</p>
+
+  <h2 id="replay-editor"><span class="num">13</span>Replay Editor</h2>
+  <p>The editor is a single self-contained page at <code>/moddex/replay/</code> with no external libraries. It uses a 2D canvas with a hand-written 3D projection and painter-sorted boxes to draw a grid floor, the player avatar (head, hands, forward direction), and a path trail from a free third-person camera.</p>
+  <h3>Loading files</h3>
+  <ul>
+    <li>Click <strong>Open Replay File</strong> or drag and drop a <code>.moddexreplay</code> (JSON) file onto the drop zone.</li>
+    <li><strong>Sample</strong> loads a generated 12-second sample recording so you can test the editor without a device.</li>
+    <li>The editor checks <code>format === "moddex-replay"</code>, parses <code>frames</code>, reads <code>fps</code>/<code>duration</code>, and shows metadata (game, format, version, frames, duration).</li>
+  </ul>
+  <h3>Camera controls</h3>
+  <table>
+    <thead><tr><th>Input</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td>Left drag</td><td>Orbit camera around the target.</td></tr>
+      <tr><td>Right drag or Shift + drag</td><td>Pan the camera target.</td></tr>
+      <tr><td>Mouse wheel</td><td>Zoom in / out.</td></tr>
+      <tr><td>W A S D</td><td>Move the camera target across the ground.</td></tr>
+      <tr><td>Q / E</td><td>Move the camera target down / up.</td></tr>
+      <tr><td>Reset Camera</td><td>Restore the initial orbit position.</td></tr>
+      <tr><td>Top View</td><td>Snap to a top-down view.</td></tr>
+      <tr><td>Follow player</td><td>Lock the camera target to the sampled player position (turns off when you pan/move).</td></tr>
+      <tr><td>Show path</td><td>Draw the recorded head path trail.</td></tr>
+    </tbody>
+  </table>
+  <h3>Timeline controls</h3>
+  <ul>
+    <li><strong>Play / Pause</strong> button, or Space.</li>
+    <li>Timeline slider (millisecond range 0..1000 mapped to duration) and time label <code>0:00.0 / total</code>.</li>
+    <li><strong>◀ Frame</strong> / <strong>Frame ▶</strong> buttons, or Left / Right arrow keys, step one frame.</li>
+    <li>Speed selector: 0.25×, 0.5×, 1×, 2×, 3×, 4×.</li>
+    <li>Loop checkbox: restart when reaching the end.</li>
+  </ul>
+  <p>Playback interpolates poses from the frame timestamps. The HUD shows the Moddex Replay Editor label and current time.</p>
+
+  <h2 id="site"><span class="num">14</span>Website &amp; music</h2>
+  <p>The site is at <code>https://notfexz.github.io/moddex/</code> and is styled after the DBroot terminal look: dark background <code>#070909</code>, JetBrains Mono, orange accent <code>#ff6a1c</code>, fixed left navigation, scroll progress meter, right-side section rail, typewriter cover, click-to-enter overlay, ASCII art, reveal animations, and terminal-style download blocks.</p>
+  <h3>Page music</h3>
+  <p>The site includes a floating music dock (top right on desktop, bottom left on mobile) with:</p>
+  <ul>
+    <li>Play/pause button, animated equalizer bars, current track name, next-track button, and volume slider (default 55%).</li>
+    <li>Shuffled playback of four local MP3 files in <code>/moddex/page-music/</code>:</li>
+  </ul>
+  <pre class="block">page-music/COLD TEARS.mp3
+page-music/Dead Inside.mp3
+page-music/Dream Space (Sped Up).mp3
+page-music/VYZEE - SOPHIE (Extended Remix)(slowed &amp; reverb) tiktok version (if we can go up).mp3</pre>
+  <p>Music is on by default. Browsers block audio autoplay on first load, so the code tries to play immediately and also starts on the first click, key press, touch, or pointer event. The play/pause and next buttons control playback; pressing pause sets a user-paused flag so later clicks do not override it. Tracks loop through the shuffled order, reshuffling after the last one. The volume slider updates <code>audio.volume</code> live. Track names are URL-encoded automatically.</p>
+  <p>The old site path <code>/fexzdclient/</code> now redirects to <code>/moddex/</code>.</p>
+
+  <h2 id="troubleshooting"><span class="num">15</span>Troubleshooting</h2>
+  <h3>Launcher says it cannot find the game (Tactical Tag)</h3>
+  <ol>
+    <li>Start Tactical Tag and wait until it is fully loaded before running the launcher.</li>
+    <li>Check the running process: <code>su -c 'ps -A | grep -i tactical'</code>.</li>
+    <li>Run with the exact PID:<br><code>su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh' --pid 12345"</code></li>
+    <li>Or with the package name:<br><code>su -c "sh '/storage/emulated/0/Download/ModdexTactical/run-android.sh' --target com.tacticalV28"</code></li>
+    <li>The launcher now checks exact <code>com.tacticalV28</code> in <code>cmdline</code>/<code>comm</code> first, without requiring the <code>libil2cpp.so</code> map check, then falls back to pattern and il2cpp scans. When it still fails, it prints all processes matching <code>com.tacticalV28</code>/<code>tactical</code> and all IL2CPP processes so you can copy the correct PID.</li>
+  </ol>
+  <h3>Injection succeeds but no menu appears</h3>
+  <ul>
+    <li>Run with <code>--foreground</code> and look for <code>[Moddex]</code> lines: <code>Input backend</code>, <code>Player class</code>, <code>Button trigger class</code>, <code>Update hook class</code>, <code>Installing LateUpdate hook</code>.</li>
+    <li>Read <code>/storage/emulated/0/Download/ModdexTactical.log</code> (Tactical Tag). It records startup errors with stack traces.</li>
+    <li>If input backend is <code>none</code>, the game's controller API is not one of the supported ones. The menu still loads but the left X button cannot toggle it.</li>
+    <li>If the button trigger class or LateUpdate class is not found, class-name heuristics need tuning; check the log count of scanned classes.</li>
+    <li>Fully restart the game before injecting again, or use <code>--force</code>.</li>
+  </ul>
+  <h3>Duplicate PID error</h3>
+  <p><code>[!] PID N was already injected.</code> means the <code>.pid</code> file in <code>/data/local/tmp/.syshelper</code> matches the game PID. Restart the game to get a new PID, or pass <code>--force</code>.</p>
+  <h3>Replay file does not save</h3>
+  <p>The menu writes using Java file APIs to <code>/storage/emulated/0/Download/ModdexReplay/</code>, then <code>/sdcard/Download/ModdexReplay</code>. Check the log for <code>Replay saved ... to ...</code> or a Java writer error. Very short recordings with zero frames log <code>Replay is empty</code>.</p>
+  <h3>Replay Editor says unsupported format</h3>
+  <p>Only <code>"format": "moddex-replay"</code> is accepted. Files from older builds with other format names need to be renamed/updated manually or re-recorded.</p>
+  <h3>Site music does not start</h3>
+  <p>Click anywhere on the page (including the enter overlay) to unlock audio; the dock will start then. Use the play button to toggle. Check the browser console for 404s on <code>page-music/*.mp3</code>.</p>
+
+  <h2 id="build"><span class="num">16</span>Build from source</h2>
+  <p>Requirements on PC: Node.js and npm. Android build tools are not needed for the menus.</p>
+  <div class="cmd"><code>cd ModdexTactical &amp;&amp; npm install &amp;&amp; npm run check</code><button class="copy" type="button" data-copy="cd ModdexTactical && npm install && npm run check">Copy</button></div>
+  <p>Same for <code>Moddex</code> and <code>ModdexBwah</code>. <code>npm run check</code> runs <code>build-agent.sh</code> then <code>scripts/check.sh</code>:</p>
+  <ul>
+    <li><code>build-agent.sh</code> runs <code>node_modules/.bin/esbuild moddex_menu.ts --bundle=false --format=iife --platform=neutral --target=es2020</code> to a temporary file, then concatenates <code>frida-il2cpp-bridge.js</code>, a semicolon line, and the compiled menu into <code>android/agent.js</code> with a generated header comment.</li>
+    <li><code>check.sh</code> validates shell syntax with <code>sh -n</code>, runs <code>node --check android/agent.js</code>, verifies the Frida binary is an executable ARM aarch64 ELF with the matching SHA-256, checks required marker strings (menu titles, features, URLs, stealth functions, replay markers, Tactical log path, launcher markers), and rejects banned content in the Tactical package (Gore Spam, Anti Monster, VIP, kill features, Scary Baboon/Bwah classes, rounded decorative geometry, half-scale override).</li>
+  </ul>
+  <h3>Making the zips</h3>
+  <div class="cmd"><code>zip -rq ModdexTactical.zip ModdexTactical -x '*/node_modules/*'</code><button class="copy" type="button" data-copy="zip -rq ModdexTactical.zip ModdexTactical -x '*/node_modules/*'">Copy</button></div>
+  <h3>Publishing</h3>
+  <ul>
+    <li>GitHub repo: <code>https://github.com/notfexz/moddex</code> contains <code>Moddex/</code>, <code>ModdexBwah/</code>, <code>ModdexTactical/</code>, the three zips, <code>docs/</code> and this README.</li>
+    <li>GitHub Pages repo <code>notfexz/notfexz.github.io</code> serves the site under <code>moddex/</code>: <code>moddex/index.html</code>, <code>moddex/replay/index.html</code>, <code>moddex/docs/index.html</code>, and <code>moddex/page-music/</code>. Old <code>fexzdclient/</code> paths redirect to <code>moddex/</code>.</li>
+  </ul>
+  <h3>Menu source structure (moddex_menu.ts)</h3>
+  <ol>
+    <li>Top-level declarations, colors (dark green background, red buttons), and the file logger (<code>ModdexTactical.log</code>; <code>console.log</code>/<code>console.error</code> are wrapped to append to the file and still print).</li>
+    <li><code>XRInputHandler</code> class and input backend fallbacks.</li>
+    <li><code>moddexInstallStealth()</code> region with libc hooks, Java package hiding, property spoofing, thread renaming.</li>
+    <li><code>Il2Cpp.perform(..., "main")</code> region: assembly/class scan, class resolvers, pose transform resolution, Rigidbody resolution, menu UI builders, feature functions, replay recorder, PlayFab bots, category/button tables, trigger hook and <code>LateUpdate</code> hook.</li>
+  </ol>
+
+  <h2 id="limits"><span class="num">17</span>Limits &amp; FAQ</h2>
+  <h3>Is this undetected / safe?</h3>
+  <p>No. Stealth hides common traces and Anticheat Bypass patches some checks, but no mod menu can guarantee safety. Server-side checks, manual reports, or unknown anticheat code can still detect or ban you. Use only on hardware and accounts you are authorized to modify.</p>
+  <h3>Does it need frida-server?</h3>
+  <p>No. The package embeds and runs the official Frida Android ARM64 <code>frida-inject</code> binary directly. You need root to run it. No PC, ADB, or Python client is needed on device.</p>
+  <h3>Why does Tactical Tag use runtime discovery?</h3>
+  <p>Its APK and class names were unavailable while building the menu, so the menu resolves classes, fields, and methods by candidate names and heuristics. If a game update renames classes or strips them, some mods can stop working. Check the log lines to see what was found; the menu still loads its menu UI if a LateUpdate class is found.</p>
+  <h3>Why are there no VIP or killing features in Tactical Tag?</h3>
+  <p>By request. The Tactical Tag menu has no VIP or kill features. Bwah also omits Gore Spam and Anti Monster. The Scary Baboon menu still includes its full feature set.</p>
+  <h3>Why is the injector APK gone?</h3>
+  <p>The separate Android APK was removed. Use the Termux launcher scripts; they are the supported on-device method.</p>
+  <h3>Can I keep replays from an older build?</h3>
+  <p>Old recordings used a different extension and format name. The current extension is <code>.moddexreplay</code> and format <code>moddex-replay</code>. Re-record or edit the JSON <code>format</code> field to <code>moddex-replay</code> and rename the file.</p>
+  <h3>Menu colors and toggles</h3>
+  <p>Menus are dark green with red buttons by design. Toggle buttons stay active (keepOn) until pressed again; action buttons run once. The intro animation plays only on the first open of a session.</p>
+
+  <div class="warnbox"><b>Disclaimer:</b> The Moddex is for hardware and software you are authorized to modify. Game updates can break class or method names and may cause crashes or account sanctions. Tactical Tag features and launcher were not verified in-game on a device.</div>
+
+  <div class="foot">
+    <span>The Moddex docs · Version 1.0.0 · Based on the Stripes BWAH menu</span>
+    <span><a href="../">← main site</a> · <a href="../replay/">replay editor</a> · <a href="https://github.com/notfexz/moddex" target="_blank" rel="noopener">GitHub ↗</a></span>
+  </div>
+</main>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy') || '';
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
