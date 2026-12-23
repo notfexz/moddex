@@ -1,0 +1,2 @@
+su -c "sh '/storage/emulated/0/Download/ModdexMechUp/run-android.sh'"
+
